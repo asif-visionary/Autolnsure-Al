@@ -1,0 +1,117 @@
+"""FastAPI Modular Monolith Entrypoint (Phase 1)."""
+
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from typing import Any, cast
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Request, Response, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.core.config import get_settings
+from app.core.database import get_engine, verify_database_connectivity
+from app.core.exceptions import (
+    AppError,
+    app_error_handler,
+    http_exception_handler,
+    validation_exception_handler,
+)
+from app.core.logging import configure_logging
+from app.modules.assistant.router import router as assistant_router
+from app.modules.claims.router import router as claims_router
+from app.modules.customers.router import router as customers_router
+from app.modules.dashboard.router import router as dashboard_router
+from app.modules.documents.router import router as documents_router
+from app.modules.identity.router import router as identity_router
+from app.modules.intelligence.router import router as intelligence_router
+from app.modules.location.router import router as location_router
+from app.modules.location.service import close_shared_location_http_client
+from app.modules.payments.router import router as payments_router
+from app.modules.phase9.router import router as phase9_router
+from app.modules.policies.router import router as policies_router
+from app.modules.policy_links.router import router as policy_links_router
+from app.modules.services.router import router as services_router
+from app.modules.vehicles.router import router as vehicles_router
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    configure_logging()
+    yield
+    await close_shared_location_http_client()
+    try:
+        await get_engine().dispose()
+    except RuntimeError:
+        pass
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title=settings.app_name,
+        version="0.1.0",
+        docs_url="/api/docs" if settings.app_env != "production" else None,
+        redoc_url=None,
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins_list,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "Accept-Language"],
+    )
+
+    @app.middleware("http")
+    async def request_context_and_cache_headers(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        request_id = request.headers.get("X-Request-ID") or f"req_{uuid4().hex[:16]}"
+        request.state.request_id = request_id
+        response: Response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        if request.url.path.startswith("/api/v1/"):
+            response.headers["Cache-Control"] = "no-store, private"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    app.add_exception_handler(AppError, cast(Any, app_error_handler))
+    app.add_exception_handler(HTTPException, cast(Any, http_exception_handler))
+    app.add_exception_handler(RequestValidationError, cast(Any, validation_exception_handler))
+
+    @app.get("/api/v1/health/live", tags=["Health"])
+    async def health_live() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/api/v1/health/ready", tags=["Health"])
+    async def health_ready() -> Response:
+        try:
+            payload = await verify_database_connectivity()
+            return JSONResponse(status_code=status.HTTP_200_OK, content=payload)
+        except Exception:
+            return JSONResponse(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                content={"status": "unhealthy", "database": "unavailable"},
+            )
+
+    app.include_router(identity_router, prefix="/api/v1")
+    app.include_router(customers_router, prefix="/api/v1")
+    app.include_router(dashboard_router, prefix="/api/v1")
+    app.include_router(vehicles_router, prefix="/api/v1")
+    app.include_router(policies_router, prefix="/api/v1")
+    app.include_router(claims_router, prefix="/api/v1")
+    app.include_router(documents_router, prefix="/api/v1")
+    app.include_router(intelligence_router, prefix="/api/v1")
+    app.include_router(payments_router, prefix="/api/v1")
+    app.include_router(policy_links_router, prefix="/api/v1")
+    app.include_router(services_router, prefix="/api/v1")
+    app.include_router(assistant_router, prefix="/api/v1")
+    app.include_router(phase9_router, prefix="/api/v1")
+    app.include_router(location_router, prefix="/api/v1")
+    return app
+
+
+app = create_app()

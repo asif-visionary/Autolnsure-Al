@@ -1,0 +1,25 @@
+# Phase 9 — API Reference (`/api/v1/`)
+
+- `GET /api/v1/customer/notifications`
+- `GET /api/v1/customer/notifications/{notification_id}`
+- `POST /api/v1/customer/notifications/mark-all-read`
+- `GET /api/v1/customer/notifications/preferences`
+- `PATCH /api/v1/customer/notifications/preferences`
+- `POST /api/v1/webhooks/notifications/{provider_name}`
+- `GET /api/v1/customer/grievances`
+- `POST /api/v1/customer/grievances`
+- `GET /api/v1/customer/grievances/{grievance_id}`
+- `POST /api/v1/customer/grievances/{grievance_id}/messages`
+- `POST /api/v1/customer/grievances/{grievance_id}/attachments`
+- `POST /api/v1/customer/grievances/{grievance_id}/escalate`
+- `POST /api/v1/customer/grievances/{grievance_id}/reopen`
+- `POST /api/v1/customer/grievances/{grievance_id}/feedback`
+- `GET /api/v1/education/glossary`
+- `GET /api/v1/education/accident-guidance`
+- `POST /api/v1/customer/education/policy-compare`
+- `GET /api/v1/customer/settings`
+- `PATCH /api/v1/customer/settings`
+- `GET /api/v1/customer/privacy/overview`
+- `POST /api/v1/customer/privacy/requests`
+- `POST /api/v1/customer/privacy/deletion-request`
+- `POST /api/v1/customer/privacy/deletion-request/{request_id}/cancel`

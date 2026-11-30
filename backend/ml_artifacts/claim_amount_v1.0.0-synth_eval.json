@@ -1,0 +1,51 @@
+{
+  "model_name": "claim_amount_predictor",
+  "version": "v1.0.0-synth",
+  "selected_algorithm": "xgboost",
+  "dataset_reference": "indian_motor_claims_synth_v1",
+  "is_synthetic_baseline": true,
+  "train_rows": 2160,
+  "validation_rows": 720,
+  "test_rows": 720,
+  "validation_candidates": {
+    "ridge_linear": {
+      "mae_inr": 9146.41,
+      "rmse_inr": 15534.95,
+      "medae_inr": 5885.27,
+      "r2": 0.8986
+    },
+    "random_forest": {
+      "mae_inr": 6720.24,
+      "rmse_inr": 8952.8,
+      "medae_inr": 5355.44,
+      "r2": 0.9663
+    },
+    "gradient_boosting": {
+      "mae_inr": 6168.65,
+      "rmse_inr": 8231.92,
+      "medae_inr": 4927.8,
+      "r2": 0.9715
+    },
+    "xgboost": {
+      "mae_inr": 5723.24,
+      "rmse_inr": 7432.19,
+      "medae_inr": 4525.51,
+      "r2": 0.9768
+    }
+  },
+  "unseen_test_metrics": {
+    "mae_inr": 5591.35,
+    "rmse_inr": 7337.95,
+    "medae_inr": 4338.68,
+    "r2": 0.9824
+  },
+  "empirical_80pct_interval_coverage": 0.8028,
+  "subgroup_test_mae_by_vehicle_category": {
+    "hatchback": 4804.33,
+    "sedan": 6525.98,
+    "suv": 5883.27,
+    "commercial": 8302.44,
+    "two_wheeler": 4528.03
+  },
+  "artifact_path": "claim_amount_v1.0.0-synth.joblib"
+}
