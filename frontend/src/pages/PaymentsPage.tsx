@@ -30,6 +30,17 @@ import type {
   PremiumObligation,
 } from "@/types/payments";
 
+type PaymentFlowState =
+  | "INITIAL"
+  | "QUOTE_LOADING"
+  | "QUOTE_VALID"
+  | "VALIDATION_ERROR"
+  | "CREATING_ORDER"
+  | "CHECKOUT_READY"
+  | "PAYMENT_PROCESSING"
+  | "PAYMENT_SUCCESS"
+  | "PAYMENT_FAILED";
+
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   payment_captured: { label: "Paid", className: "bg-emerald-600 text-white" },
   payment_authorized: { label: "Pending Capture", className: "bg-amber-600 text-white" },
@@ -43,6 +54,9 @@ export function PaymentsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
+  const [flowStateByObligation, setFlowStateByObligation] = useState<
+    Record<string, PaymentFlowState>
+  >({});
   const [checkoutBanner, setCheckoutBanner] = useState<{
     tone: "info" | "success" | "warning" | "error";
     title: string;
@@ -69,30 +83,40 @@ export function PaymentsPage() {
     },
   });
 
+  const setObligationFlowState = (obligationId: string, state: PaymentFlowState) => {
+    setFlowStateByObligation((prev) => ({ ...prev, [obligationId]: state }));
+  };
+
   const verifyMutation = useMutation({
     mutationFn: (payload: {
+      obligationId: string;
       payment_order_id: string;
       razorpay_order_id: string;
       razorpay_payment_id: string;
       razorpay_signature: string;
-    }) =>
-      apiRequest<PaymentVerifyResponse>("/customer/payments/verify", {
+    }) => {
+      const { obligationId: _obligationId, ...verifyBody } = payload;
+      return apiRequest<PaymentVerifyResponse>("/customer/payments/verify", {
         method: "POST",
-        body: JSON.stringify(payload),
-      }),
-    onSuccess: (res) => {
+        body: JSON.stringify(verifyBody),
+      });
+    },
+    onSuccess: (res, vars) => {
+      const captured = res.order_status === "payment_captured";
+      setObligationFlowState(
+        vars.obligationId,
+        captured ? "PAYMENT_SUCCESS" : "PAYMENT_FAILED"
+      );
       setCheckoutBanner({
-        tone: res.order_status === "payment_captured" ? "success" : "warning",
-        title:
-          res.order_status === "payment_captured"
-            ? "Payment verified and confirmed"
-            : "Payment pending confirmation",
-        message: res.message,
+        tone: captured ? "success" : "warning",
+        title: captured ? "Payment verified and confirmed" : "Payment pending confirmation",
+        message: `${res.message} (Ref: ${vars.razorpay_payment_id})`,
       });
       void queryClient.invalidateQueries({ queryKey: ["premium-obligations"] });
       void queryClient.invalidateQueries({ queryKey: ["payment-history"] });
     },
-    onError: (err: Error) => {
+    onError: (err: Error, vars) => {
+      setObligationFlowState(vars.obligationId, "PAYMENT_FAILED");
       setCheckoutBanner({
         tone: "error",
         title: "Payment verification failed",
@@ -102,6 +126,9 @@ export function PaymentsPage() {
   });
 
   const createOrderMutation = useMutation({
+    onMutate: (obligation: PremiumObligation) => {
+      setObligationFlowState(obligation.id, "CREATING_ORDER");
+    },
     mutationFn: async (obligation: PremiumObligation) => {
       const idemKey = `pay-${obligation.id}-${Date.now()}`;
       return apiRequest<PaymentOrder>("/customer/payments/create-order", {
@@ -110,8 +137,9 @@ export function PaymentsPage() {
         body: JSON.stringify({ premium_obligation_id: obligation.id }),
       });
     },
-    onSuccess: async (order) => {
+    onSuccess: async (order, obligation) => {
       if (!order.checkout_key_id) {
+        setObligationFlowState(obligation.id, "PAYMENT_FAILED");
         setCheckoutBanner({
           tone: "warning",
           title: "Gateway checkout unavailable",
@@ -121,6 +149,7 @@ export function PaymentsPage() {
       }
       const loaded = await loadRazorpayCheckoutScript();
       if (!loaded || !window.Razorpay) {
+        setObligationFlowState(obligation.id, "PAYMENT_FAILED");
         setCheckoutBanner({
           tone: "error",
           title: "Checkout SDK failed to load",
@@ -128,10 +157,12 @@ export function PaymentsPage() {
         });
         return;
       }
+      let settledInCheckout = false;
+      setObligationFlowState(obligation.id, "CHECKOUT_READY");
       setCheckoutBanner({
         tone: "info",
         title: "Checkout opened",
-        message: "Complete payment in Razorpay Checkout. Do not refresh until verification finishes.",
+        message: `Complete payment in Razorpay Checkout (${order.gateway_order_id}). Do not refresh until verification finishes.`,
       });
       const rzp = new window.Razorpay({
         key: order.checkout_key_id,
@@ -141,12 +172,15 @@ export function PaymentsPage() {
         description: `Premium Payment (${order.receipt_ref})`,
         order_id: order.gateway_order_id,
         handler: (response) => {
+          settledInCheckout = true;
+          setObligationFlowState(obligation.id, "PAYMENT_PROCESSING");
           setCheckoutBanner({
             tone: "info",
             title: "Verifying payment with server...",
             message: "Checking authoritative payment capture status. Please wait.",
           });
           verifyMutation.mutate({
+            obligationId: obligation.id,
             payment_order_id: order.id,
             razorpay_order_id: response.razorpay_order_id,
             razorpay_payment_id: response.razorpay_payment_id,
@@ -155,6 +189,8 @@ export function PaymentsPage() {
         },
         modal: {
           ondismiss: () => {
+            if (settledInCheckout) return;
+            setObligationFlowState(obligation.id, "PAYMENT_FAILED");
             setCheckoutBanner({
               tone: "warning",
               title: "Checkout dismissed",
@@ -165,6 +201,8 @@ export function PaymentsPage() {
         },
       });
       rzp.on("payment.failed", (resp) => {
+        settledInCheckout = true;
+        setObligationFlowState(obligation.id, "PAYMENT_FAILED");
         setCheckoutBanner({
           tone: "error",
           title: "Payment failed",
@@ -173,7 +211,8 @@ export function PaymentsPage() {
       });
       rzp.open();
     },
-    onError: (err: Error) => {
+    onError: (err: Error, obligation) => {
+      setObligationFlowState(obligation.id, "PAYMENT_FAILED");
       setCheckoutBanner({
         tone: "error",
         title: "Could not start payment order",
@@ -249,6 +288,34 @@ export function PaymentsPage() {
               <div className="space-y-3">
                 {obligationsQuery.data.map((ob) => {
                   const canPay = ob.eligibility_state === "payment_available";
+                  const flowState = flowStateByObligation[ob.id];
+                  const isBusy =
+                    flowState === "CREATING_ORDER" ||
+                    flowState === "CHECKOUT_READY" ||
+                    flowState === "PAYMENT_PROCESSING";
+                  const isCompleted =
+                    ob.status === "paid" || flowState === "PAYMENT_SUCCESS";
+                  const isPending =
+                    ob.status === "payment_pending" &&
+                    !isBusy &&
+                    flowState !== "PAYMENT_FAILED" &&
+                    flowState !== "PAYMENT_SUCCESS";
+                  const buttonLabel =
+                    ob.status === "paid"
+                      ? "Paid"
+                      : flowState === "PAYMENT_SUCCESS"
+                        ? "Payment Successful"
+                        : isPending
+                          ? "Pending"
+                          : flowState === "CREATING_ORDER"
+                            ? "Creating Payment..."
+                            : flowState === "CHECKOUT_READY"
+                              ? "Checkout Open..."
+                              : flowState === "PAYMENT_PROCESSING"
+                                ? "Processing Payment..."
+                                : flowState === "PAYMENT_FAILED"
+                                  ? "Payment Failed — Retry"
+                                  : "Pay Now";
                   return (
                     <div
                       key={ob.id}
@@ -278,15 +345,18 @@ export function PaymentsPage() {
                           <div className="text-xs text-muted-foreground">{ob.currency}</div>
                         </div>
                         <Button
-                          disabled={!canPay || createOrderMutation.isPending || verifyMutation.isPending}
+                          disabled={
+                            !canPay ||
+                            isCompleted ||
+                            isPending ||
+                            isBusy ||
+                            createOrderMutation.isPending ||
+                            verifyMutation.isPending
+                          }
                           onClick={() => createOrderMutation.mutate(ob)}
                         >
                           <CreditCard className="mr-2 h-4 w-4" />
-                          {ob.status === "paid"
-                            ? "Paid"
-                            : ob.status === "payment_pending"
-                              ? "Pending"
-                              : "Pay Now"}
+                          {buttonLabel}
                         </Button>
                       </div>
                     </div>

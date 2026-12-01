@@ -156,6 +156,12 @@ class IdentityService:
                     )
             if claims.aal == "aal2" and not profile.mfa_enrolled:
                 profile.mfa_enrolled = True
+            if not profile.display_name:
+                meta = claims.raw_claims.get("user_metadata")
+                if isinstance(meta, dict):
+                    raw_name = meta.get("full_name") or meta.get("name")
+                    if isinstance(raw_name, str) and raw_name.strip():
+                        profile.display_name = raw_name.strip()[:150]
             if claims.phone and profile.phone_e164 != claims.phone:
                 conflict = await self.repo.get_profile_by_phone(claims.phone)
                 if conflict is not None and conflict.id != profile.id:

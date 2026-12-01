@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { Bell, LogOut, Menu, Moon, ShieldCheck, Sun, User } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Bell, LifeBuoy, LogOut, Menu, Moon, Settings, ShieldCheck, Sun, User } from "lucide-react";
 import { CustomerAvatar } from "@/components/CustomerAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { getRoleDisplayName } from "@/lib/roles";
 import type { NotificationsPreviewSection } from "@/types/dashboard";
 
 export function CustomerHeader({
@@ -23,6 +24,7 @@ export function CustomerHeader({
   notificationsPreview?: NotificationsPreviewSection | null;
 }) {
   const { authContext, signOut } = useAuth();
+  const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const actionsRef = useRef<HTMLDivElement | null>(null);
@@ -63,7 +65,16 @@ export function CustomerHeader({
           <Menu className="h-5 w-5" />
         </Button>
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold">{title}</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="truncate text-lg font-semibold">{title}</h1>
+            {(authContext?.email?.endsWith("@autoinsure.demo") ||
+              authContext?.email?.startsWith("demo.") ||
+              authContext?.display_name?.includes("(Demo)")) && (
+              <Badge variant="outline" className="border-amber-500/60 text-amber-700 dark:text-amber-400">
+                Demo Account
+              </Badge>
+            )}
+          </div>
           {authContext?.display_name && (
             <p className="hidden truncate text-xs text-muted-foreground sm:block">
               Signed in as {authContext.display_name} ({authContext.role})
@@ -174,6 +185,9 @@ export function CustomerHeader({
                   {authContext?.display_name || "Customer"}
                 </p>
                 <p className="truncate text-muted-foreground">{authContext?.email}</p>
+                <Badge variant="outline" className="mt-1.5 text-[10px]">
+                  {getRoleDisplayName(authContext?.role)}
+                </Badge>
               </div>
               <Link
                 role="menuitem"
@@ -182,7 +196,7 @@ export function CustomerHeader({
                 className="mt-1 flex items-center gap-2 rounded px-2.5 py-2 hover:bg-muted"
               >
                 <User className="h-3.5 w-3.5" aria-hidden="true" />
-                My Profile &amp; Avatar
+                My Profile
               </Link>
               <Link
                 role="menuitem"
@@ -190,8 +204,26 @@ export function CustomerHeader({
                 onClick={() => setProfileMenuOpen(false)}
                 className="flex items-center gap-2 rounded px-2.5 py-2 hover:bg-muted"
               >
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Security &amp; MFA
+                <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+                Account Settings
+              </Link>
+              <Link
+                role="menuitem"
+                to="/notifications"
+                onClick={() => setProfileMenuOpen(false)}
+                className="flex items-center gap-2 rounded px-2.5 py-2 hover:bg-muted"
+              >
+                <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                Notifications
+              </Link>
+              <Link
+                role="menuitem"
+                to="/support"
+                onClick={() => setProfileMenuOpen(false)}
+                className="flex items-center gap-2 rounded px-2.5 py-2 hover:bg-muted"
+              >
+                <LifeBuoy className="h-3.5 w-3.5" aria-hidden="true" />
+                Help and Support
               </Link>
               <Link
                 role="menuitem"
@@ -205,14 +237,15 @@ export function CustomerHeader({
               <button
                 role="menuitem"
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   setProfileMenuOpen(false);
-                  void signOut();
+                  await signOut();
+                  navigate("/", { replace: true });
                 }}
                 className="flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-destructive hover:bg-destructive/10"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                Sign out
+                Log Out
               </button>
             </div>
           )}

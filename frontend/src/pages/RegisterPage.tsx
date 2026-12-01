@@ -1,10 +1,15 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { AuthLayout } from "@/components/AuthLayout";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/security/TurnstileWidget";
+import { isTurnstileEnabled } from "@/services/security/turnstileService";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,6 +39,9 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [genericSuccess, setGenericSuccess] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
+  const turnstileRequired = isTurnstileEnabled();
 
   const {
     register,
@@ -58,6 +66,10 @@ export function RegisterPage() {
       setServerError("Registration requires live Supabase credentials in frontend/.env.");
       return;
     }
+    if (turnstileRequired && !captchaToken) {
+      setServerError("Please complete the security verification before creating an account.");
+      return;
+    }
     setServerError(null);
     setGenericSuccess(null);
 
@@ -68,11 +80,13 @@ export function RegisterPage() {
       password: values.password,
       options: {
         emailRedirectTo: `${env.appUrl}/auth/callback`,
+        captchaToken: captchaToken ?? undefined,
         data: {
           full_name: values.fullName.trim(),
         },
       },
     });
+    turnstileRef.current?.reset();
 
     if (error) {
       if (error.message.toLowerCase().includes("rate limit")) {
@@ -262,6 +276,8 @@ export function RegisterPage() {
                 </p>
               )}
             </div>
+
+            <TurnstileWidget action="register" ref={turnstileRef} onTokenChange={setCaptchaToken} />
 
             <Button type="submit" className="w-full" isLoading={isSubmitting}>
               Create account

@@ -26,3 +26,7 @@ frontend/dist/
 *.db
 *.sqlite
 *.sqlite3
+
+# Local demo credentials output (never commit)
+.demo_credentials.local.json
+**/.demo_credentials.local.json

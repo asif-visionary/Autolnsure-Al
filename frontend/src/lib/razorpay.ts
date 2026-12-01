@@ -41,19 +41,39 @@ export function loadRazorpayCheckoutScript(): Promise<boolean> {
     return Promise.resolve(true);
   }
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(ok);
+    };
+    const timer = window.setTimeout(() => finish(Boolean(window.Razorpay)), 10_000);
+
     const existing = document.querySelector<HTMLScriptElement>(
       `script[src="${RAZORPAY_CHECKOUT_SCRIPT}"]`
     );
     if (existing) {
-      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)), { once: true });
-      existing.addEventListener("error", () => resolve(false), { once: true });
-      return;
+      if (existing.dataset.razorpayStatus === "loading") {
+        existing.addEventListener("load", () => finish(Boolean(window.Razorpay)), { once: true });
+        existing.addEventListener("error", () => finish(false), { once: true });
+        return;
+      }
+      existing.remove();
     }
+
     const script = document.createElement("script");
     script.src = RAZORPAY_CHECKOUT_SCRIPT;
     script.async = true;
-    script.onload = () => resolve(Boolean(window.Razorpay));
-    script.onerror = () => resolve(false);
+    script.dataset.razorpayStatus = "loading";
+    script.onload = () => {
+      script.dataset.razorpayStatus = window.Razorpay ? "loaded" : "error";
+      finish(Boolean(window.Razorpay));
+    };
+    script.onerror = () => {
+      script.dataset.razorpayStatus = "error";
+      finish(false);
+    };
     document.body.appendChild(script);
   });
 }

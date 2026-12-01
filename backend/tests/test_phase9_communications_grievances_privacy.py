@@ -37,37 +37,47 @@ async def _seed_customer(db: AsyncSession, email: str = "p9user@example.com") ->
 
 @pytest.mark.asyncio
 async def test_notifications_center_preferences_and_honest_provider_availability(
-    client: AsyncClient, db_session: AsyncSession
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    profile, headers = await _seed_customer(db_session)
+    from app.core.config import get_settings
 
-    # Dispatch in-app (delivered) + email/sms (unavailable when unconfigured)
-    service = NotificationsService(db_session)
-    await service.dispatch_customer_notification(
-        customer_id=profile.id,
-        event_type="claim_status_updated",
-        category="claims",
-        dedup_key="claim_1_submitted",
-        title="Claim submitted",
-        body="Your claim has been submitted.",
-        why_received_reason="Triggered by claim submission.",
-        is_critical=True,
-        channels=("in_app", "email", "sms"),
-    )
+    monkeypatch.setenv("EMAIL_PROVIDER_MODE", "unavailable")
+    monkeypatch.setenv("SMS_PROVIDER_MODE", "unavailable")
+    monkeypatch.setenv("WHATSAPP_PROVIDER_MODE", "unavailable")
+    get_settings.cache_clear()
+    try:
+        profile, headers = await _seed_customer(db_session)
 
-    res = await client.get("/api/v1/customer/notifications", headers=headers)
-    assert res.status_code == 200
-    data = res.json()
-    assert data["unread_count"] == 1
-    assert data["total_count"] == 1
-    assert data["items"][0]["why_received_reason"] == "Triggered by claim submission."
+        # Dispatch in-app (delivered) + email/sms (unavailable when unconfigured)
+        service = NotificationsService(db_session)
+        await service.dispatch_customer_notification(
+            customer_id=profile.id,
+            event_type="claim_status_updated",
+            category="claims",
+            dedup_key="claim_1_submitted",
+            title="Claim submitted",
+            body="Your claim has been submitted.",
+            why_received_reason="Triggered by claim submission.",
+            is_critical=True,
+            channels=("in_app", "email", "sms"),
+        )
 
-    # External channels must honestly report unavailable
-    avail = {c["channel"]: c for c in data["channel_availability"]}
-    assert avail["in_app"]["configured"] is True
-    assert avail["email"]["status"] == "unavailable"
-    assert avail["sms"]["status"] == "unavailable"
-    assert avail["whatsapp"]["status"] == "unavailable"
+        res = await client.get("/api/v1/customer/notifications", headers=headers)
+        assert res.status_code == 200
+        data = res.json()
+        assert data["unread_count"] == 1
+        assert data["total_count"] == 1
+        assert data["items"][0]["why_received_reason"] == "Triggered by claim submission."
+
+        # External channels must honestly report unavailable
+        avail = {c["channel"]: c for c in data["channel_availability"]}
+        assert avail["in_app"]["configured"] is True
+        assert avail["email"]["status"] == "unavailable"
+        assert avail["sms"]["status"] == "unavailable"
+        assert avail["whatsapp"]["status"] == "unavailable"
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()
 
     notif_id = data["items"][0]["id"]
     detail_res = await client.get(f"/api/v1/customer/notifications/{notif_id}", headers=headers)

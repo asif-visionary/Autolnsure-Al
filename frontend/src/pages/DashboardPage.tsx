@@ -10,7 +10,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, MotionConfig } from "motion/react";
 import { AppShell } from "@/components/AppShell";
 import { AccountOverviewCard } from "@/components/dashboard/AccountOverviewCard";
 import { ActivePolicyCard } from "@/components/dashboard/ActivePolicyCard";
@@ -101,11 +101,12 @@ export function DashboardPage() {
     "Customer";
 
   return (
-    <AppShell
-      title="Customer Dashboard"
-      avatarUrl={data?.account_overview.avatar_url}
-      notificationsPreview={data?.notifications_preview}
-    >
+    <MotionConfig reducedMotion="user">
+      <AppShell
+        title="Customer Dashboard"
+        avatarUrl={data?.account_overview.avatar_url}
+        notificationsPreview={data?.notifications_preview}
+      >
       {dashboardQuery.isLoading ? (
         <DashboardSkeletonLayout />
       ) : dashboardQuery.isError || !data ? (
@@ -342,6 +343,7 @@ export function DashboardPage() {
           </div>
         </motion.div>
       )}
-    </AppShell>
+      </AppShell>
+    </MotionConfig>
   );
 }

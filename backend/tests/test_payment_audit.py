@@ -706,7 +706,8 @@ class TestP6AUD04NoPaiseFloatDivision:
         assert paise_to_inr_str(1_000_000_000) == "10000000.00"
 
     def test_no_float_division_in_service_notification_strings(self) -> None:
-        src = pathlib.Path("backend/app/modules/payments/service.py").read_text(encoding="utf-8")
+        root = pathlib.Path(__file__).resolve().parents[2]
+        src = (root / "backend" / "app" / "modules" / "payments" / "service.py").read_text(encoding="utf-8")
         assert "amount_paise / 100" not in src
 
 
@@ -715,11 +716,13 @@ class TestP6AUD04NoPaiseFloatDivision:
 # ===========================================================================
 class TestP6AUD08WebhookSecretRotation:
     def test_production_checklist_documents_secret_rotation(self) -> None:
-        checklist = pathlib.Path("docs/payments/production-checklist.md").read_text(encoding="utf-8")
+        root = pathlib.Path(__file__).resolve().parents[2]
+        checklist = (root / "docs" / "payments" / "production-checklist.md").read_text(encoding="utf-8")
         assert "RAZORPAY_WEBHOOK_SECRET" in checklist
 
     def test_production_checklist_exists(self) -> None:
-        assert pathlib.Path("docs/payments/production-checklist.md").exists()
+        root = pathlib.Path(__file__).resolve().parents[2]
+        assert (root / "docs" / "payments" / "production-checklist.md").exists()
 
 
 # ===========================================================================

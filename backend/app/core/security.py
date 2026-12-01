@@ -17,6 +17,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.database import apply_postgres_rls_context, get_db
 from app.core.exceptions import AppError
+from app.core.logging import get_logger
+
+logger = get_logger(__name__)
 
 ALLOWED_JWT_ALGORITHMS = ["RS256", "ES256"]
 VALID_ROLES = {"customer", "claims_officer", "fraud_investigator", "finance_manager", "admin"}
@@ -124,18 +127,21 @@ def decode_and_verify_supabase_jwt(token: str) -> AuthenticatedClaims:
             },
         )
     except jwt.ExpiredSignatureError as exc:
+        logger.warning("jwt_verification_failed", code="TOKEN_EXPIRED", error_type=type(exc).__name__)
         raise AppError(
             code="TOKEN_EXPIRED",
             message="Your session has expired. Please sign in again.",
             status_code=status.HTTP_401_UNAUTHORIZED,
         ) from exc
     except jwt.PyJWKClientError as exc:
+        logger.warning("jwt_jwks_unavailable", code="AUTH_PROVIDER_UNAVAILABLE", error_type=type(exc).__name__)
         raise AppError(
             code="AUTH_PROVIDER_UNAVAILABLE",
             message="Unable to verify authentication signing key.",
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         ) from exc
     except jwt.InvalidTokenError as exc:
+        logger.warning("jwt_verification_failed", code="INVALID_TOKEN", error_type=type(exc).__name__)
         raise AppError(
             code="INVALID_TOKEN",
             message="Could not validate authentication credentials.",

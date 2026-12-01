@@ -1,6 +1,11 @@
 """FastAPI Modular Monolith Entrypoint (Phase 1)."""
 
+import asyncio
+import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
+
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 from contextlib import asynccontextmanager
 from typing import Any, cast
 from uuid import uuid4
@@ -24,8 +29,10 @@ from app.modules.claims.router import router as claims_router
 from app.modules.customers.router import router as customers_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.documents.router import router as documents_router
+from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
 from app.modules.intelligence.router import router as intelligence_router
+from app.modules.life.router import router as life_router
 from app.modules.location.router import router as location_router
 from app.modules.location.service import close_shared_location_http_client
 from app.modules.payments.router import router as payments_router
@@ -33,6 +40,7 @@ from app.modules.phase9.router import router as phase9_router
 from app.modules.policies.router import router as policies_router
 from app.modules.policy_links.router import router as policy_links_router
 from app.modules.services.router import router as services_router
+from app.modules.staff.router import router as staff_router
 from app.modules.vehicles.router import router as vehicles_router
 
 
@@ -111,6 +119,9 @@ def create_app() -> FastAPI:
     app.include_router(assistant_router, prefix="/api/v1")
     app.include_router(phase9_router, prefix="/api/v1")
     app.include_router(location_router, prefix="/api/v1")
+    app.include_router(staff_router, prefix="/api/v1")
+    app.include_router(health_router, prefix="/api/v1")
+    app.include_router(life_router, prefix="/api/v1")
     return app
 
 

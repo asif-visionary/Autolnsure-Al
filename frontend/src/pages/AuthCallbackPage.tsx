@@ -6,12 +6,13 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
+import { getRoleDashboardPath, normalizeRole } from "@/lib/roles";
 import { getSupabaseClient } from "@/lib/supabase";
 
 export function AuthCallbackPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { syncBackendSession } = useAuth();
+  const { syncBackendSession, syncError } = useAuth();
   const supabase = getSupabaseClient();
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -50,7 +51,29 @@ export function AuthCallbackPage() {
           navigate("/reset-password", { replace: true });
           return;
         }
-        const ctx = await syncBackendSession(data.session?.access_token);
+        const { data: userCheck, error: userErr } = await supabase.auth.getUser();
+        const verifiedUser = userCheck?.user;
+        if (userErr || !verifiedUser?.id || !data.session?.access_token) {
+          if (active) {
+            setErrorMsg("Unable to verify your authenticated Google user session. Please try again.");
+          }
+          return;
+        }
+
+        const provider =
+          typeof verifiedUser.app_metadata?.provider === "string"
+            ? verifiedUser.app_metadata.provider
+            : undefined;
+        const metaFullName =
+          typeof verifiedUser.user_metadata?.full_name === "string"
+            ? verifiedUser.user_metadata.full_name
+            : typeof verifiedUser.user_metadata?.name === "string"
+              ? verifiedUser.user_metadata.name
+              : undefined;
+        const ctx = await syncBackendSession(data.session.access_token, {
+          provider,
+          display_name: metaFullName,
+        });
         if (!ctx) {
           if (active) {
             setErrorMsg(
@@ -68,7 +91,12 @@ export function AuthCallbackPage() {
           navigate(`/verify-email?email=${encodeURIComponent(ctx.email || "")}`, { replace: true });
           return;
         }
-        navigate(ctx.onboarding_completed ? "/dashboard" : "/onboarding", { replace: true });
+        const role = normalizeRole(ctx.role);
+        if (role !== "customer") {
+          navigate(getRoleDashboardPath(role), { replace: true });
+          return;
+        }
+        navigate(ctx.onboarding_completed ? "/customer/dashboard" : "/onboarding", { replace: true });
         return;
       }
 
@@ -90,7 +118,13 @@ export function AuthCallbackPage() {
         if (data.session?.access_token) {
           const ctx = await syncBackendSession(data.session.access_token);
           if (ctx) {
-            navigate(ctx.onboarding_completed ? "/dashboard" : "/onboarding", { replace: true });
+            const role = normalizeRole(ctx.role);
+            navigate(
+              role !== "customer" || ctx.onboarding_completed
+                ? getRoleDashboardPath(role)
+                : "/onboarding",
+              { replace: true }
+            );
             return;
           }
         }
@@ -103,7 +137,13 @@ export function AuthCallbackPage() {
       if (existing.session?.access_token) {
         const ctx = await syncBackendSession(existing.session.access_token);
         if (ctx) {
-          navigate(ctx.onboarding_completed ? "/dashboard" : "/onboarding", { replace: true });
+          const role = normalizeRole(ctx.role);
+          navigate(
+            role !== "customer" || ctx.onboarding_completed
+              ? getRoleDashboardPath(role)
+              : "/onboarding",
+            { replace: true }
+          );
           return;
         }
       }
@@ -125,11 +165,11 @@ export function AuthCallbackPage() {
     >
       <Card>
         <CardContent className="pt-6 space-y-4">
-          {errorMsg ? (
+          {errorMsg || syncError ? (
             <>
               <Alert variant="destructive">
                 <AlertTitle>Authentication could not complete</AlertTitle>
-                <AlertDescription>{errorMsg}</AlertDescription>
+                <AlertDescription>{syncError || errorMsg}</AlertDescription>
               </Alert>
               <Button asChild className="w-full">
                 <Link to="/login">Return to sign in</Link>

@@ -336,13 +336,23 @@ def test_razorpay_webhook_signature_valid_and_invalid() -> None:
 
 
 @pytest.mark.anyio
-async def test_payment_gateway_capabilities_unavailable(client: AsyncClient) -> None:
-    _, headers = await _seed_customer(client, "cap@example.com", "+919876500601")
-    resp = await client.get("/api/v1/customer/payments/capabilities", headers=headers)
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["available"] is False
-    assert data["mode"] == "unavailable"
+async def test_payment_gateway_capabilities_unavailable(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("PAYMENT_GATEWAY_MODE", "unavailable")
+    get_settings.cache_clear()
+    try:
+        _, headers = await _seed_customer(client, "cap@example.com", "+919876500601")
+        resp = await client.get("/api/v1/customer/payments/capabilities", headers=headers)
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["available"] is False
+        assert data["mode"] == "unavailable"
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()
 
 
 @pytest.mark.anyio
@@ -971,3 +981,75 @@ def test_phase6_rls_payment_tables() -> None:
     assert 'ALTER TABLE {tbl} ENABLE ROW LEVEL SECURITY;' in sql_source
     assert 'CREATE POLICY {tbl}_select_own ON {tbl}' in sql_source
     assert "REVOKE ALL ON payment_webhook_events FROM PUBLIC, anon, authenticated;" in sql_source
+
+
+@pytest.mark.anyio
+async def test_demonstration_sandbox_allowed_in_test_mode_and_blocked_in_live_mode(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _enable_razorpay_test_mode(monkeypatch, tmp_path)
+    _install_mock_razorpay_http(
+        monkeypatch,
+        order_id="order_SandboxTest001",
+        amount_paise=1_250_000,
+    )
+    try:
+        uid, headers = await _seed_customer(client, "sandbox-pay@example.com", "+919876500699")
+        _, sandbox_pol = await _seed_vehicle_and_policy(
+            db_session,
+            uid,
+            verification_status="customer_declared",
+            total_premium_paise=1_250_000,
+        )
+        sandbox_pol.source_type = "demonstration_sandbox"
+        await db_session.commit()
+
+        # In Test Mode, demonstration_sandbox is eligible and /payments/razorpay/orders works
+        r_obs = await client.get("/api/v1/customer/payments/obligations", headers=headers)
+        assert r_obs.status_code == 200
+        items = r_obs.json()
+        assert len(items) == 1
+        assert items[0]["eligibility_state"] == "payment_available"
+
+        r_ord = await client.post(
+            "/api/v1/payments/razorpay/orders",
+            json={"premium_obligation_id": items[0]["id"]},
+            headers={**headers, "Idempotency-Key": "idem-sandbox-1"},
+        )
+        assert r_ord.status_code == 201
+        assert r_ord.json()["gateway_order_id"] == "order_SandboxTest001"
+        assert r_ord.json()["amount_paise"] == 1_250_000
+
+        # In Live Mode, demonstration_sandbox MUST remain blocked (on unpaid obligation)
+        _, sandbox_pol_live = await _seed_vehicle_and_policy(
+            db_session,
+            uid,
+            verification_status="customer_declared",
+            total_premium_paise=1_250_000,
+        )
+        sandbox_pol_live.source_type = "demonstration_sandbox"
+        await db_session.commit()
+
+        monkeypatch.setenv("PAYMENT_GATEWAY_MODE", "razorpay_live")
+        monkeypatch.setenv("RAZORPAY_LIVE_KEY_ID", "rzp_live_DummyKeyId")
+        monkeypatch.setenv("RAZORPAY_LIVE_KEY_SECRET", "rzp_live_DummySecretValue")
+        get_settings.cache_clear()
+
+        r_live_obs = await client.get("/api/v1/customer/payments/obligations", headers=headers)
+        assert r_live_obs.status_code == 200
+        live_items = [item for item in r_live_obs.json() if item["policy_id"] == str(sandbox_pol_live.id)]
+        assert len(live_items) == 1
+        assert live_items[0]["eligibility_state"] == "policy_not_eligible"
+
+        r_live_ord = await client.post(
+            "/api/v1/payments/razorpay/orders",
+            json={"premium_obligation_id": live_items[0]["id"]},
+            headers={**headers, "Idempotency-Key": "idem-sandbox-live-1"},
+        )
+        assert r_live_ord.status_code == 409
+        assert r_live_ord.json()["error"]["code"] == "POLICY_PAYMENT_NOT_ELIGIBLE"
+    finally:
+        get_settings.cache_clear()

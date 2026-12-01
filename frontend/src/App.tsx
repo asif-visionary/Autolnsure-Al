@@ -1,41 +1,78 @@
-import React from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import React, { lazy, Suspense } from "react";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MotionConfig } from "motion/react";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import { AuthCallbackPage } from "@/pages/AuthCallbackPage";
-import { ClaimDetailPage } from "@/pages/ClaimDetailPage";
-import { ClaimsPage } from "@/pages/ClaimsPage";
-import { ClaimWizardPage } from "@/pages/ClaimWizardPage";
-import { DashboardPage } from "@/pages/DashboardPage";
-import { DocumentsPage } from "@/pages/DocumentsPage";
-import { EducationPage } from "@/pages/EducationPage";
-import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
-import { GaragesPage } from "@/pages/GaragesPage";
-import { GrievancesPage } from "@/pages/GrievancesPage";
+import { getRoleDashboardPath, normalizeRole, type AppRole } from "@/lib/roles";
 import { LoginPage } from "@/pages/LoginPage";
-import { MfaChallengePage } from "@/pages/MfaChallengePage";
-import { NotificationsPage } from "@/pages/NotificationsPage";
-import { OnboardingPage } from "@/pages/OnboardingPage";
-import { PaymentDetailPage } from "@/pages/PaymentDetailPage";
-import { PaymentsPage } from "@/pages/PaymentsPage";
-import { PoliciesPage } from "@/pages/PoliciesPage";
-import { PolicyDetailPage } from "@/pages/PolicyDetailPage";
-import { PolicyLinksPage } from "@/pages/PolicyLinksPage";
-import { PreferencesPage } from "@/pages/PreferencesPage";
-import { PrivacyPage } from "@/pages/PrivacyPage";
-import { ProfilePage } from "@/pages/ProfilePage";
-import { QuoteComparePage } from "@/pages/QuoteComparePage";
-import { RegisterPage } from "@/pages/RegisterPage";
-import { RepairsPage } from "@/pages/RepairsPage";
-import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
-import { RoadsidePage } from "@/pages/RoadsidePage";
-import { SecuritySettingsPage } from "@/pages/SecuritySettingsPage";
-import { SupportPage } from "@/pages/SupportPage";
-import { VehicleDetailPage } from "@/pages/VehicleDetailPage";
-import { VehiclesPage } from "@/pages/VehiclesPage";
-import { VerifyEmailPage } from "@/pages/VerifyEmailPage";
-import { VerifyPhonePage } from "@/pages/VerifyPhonePage";
+
+function lazyNamed<T extends Record<string, React.ComponentType<any>>>(
+  loader: () => Promise<T>,
+  name: keyof T
+) {
+  return lazy(() => loader().then((m) => ({ default: m[name] })));
+}
+
+const AuthCallbackPage = lazyNamed(() => import("@/pages/AuthCallbackPage"), "AuthCallbackPage");
+const ClaimDetailPage = lazyNamed(() => import("@/pages/ClaimDetailPage"), "ClaimDetailPage");
+const ClaimsPage = lazyNamed(() => import("@/pages/ClaimsPage"), "ClaimsPage");
+const ClaimWizardPage = lazyNamed(() => import("@/pages/ClaimWizardPage"), "ClaimWizardPage");
+const DashboardPage = lazyNamed(() => import("@/pages/DashboardPage"), "DashboardPage");
+const DocumentsPage = lazyNamed(() => import("@/pages/DocumentsPage"), "DocumentsPage");
+const EducationPage = lazyNamed(() => import("@/pages/EducationPage"), "EducationPage");
+const ForgotPasswordPage = lazyNamed(() => import("@/pages/ForgotPasswordPage"), "ForgotPasswordPage");
+const GaragesPage = lazyNamed(() => import("@/pages/GaragesPage"), "GaragesPage");
+const GrievancesPage = lazyNamed(() => import("@/pages/GrievancesPage"), "GrievancesPage");
+const MfaChallengePage = lazyNamed(() => import("@/pages/MfaChallengePage"), "MfaChallengePage");
+const NotificationsPage = lazyNamed(() => import("@/pages/NotificationsPage"), "NotificationsPage");
+const OnboardingPage = lazyNamed(() => import("@/pages/OnboardingPage"), "OnboardingPage");
+const PaymentDetailPage = lazyNamed(() => import("@/pages/PaymentDetailPage"), "PaymentDetailPage");
+const PaymentsPage = lazyNamed(() => import("@/pages/PaymentsPage"), "PaymentsPage");
+const PoliciesPage = lazyNamed(() => import("@/pages/PoliciesPage"), "PoliciesPage");
+const PolicyDetailPage = lazyNamed(() => import("@/pages/PolicyDetailPage"), "PolicyDetailPage");
+const PolicyLinksPage = lazyNamed(() => import("@/pages/PolicyLinksPage"), "PolicyLinksPage");
+const PreferencesPage = lazyNamed(() => import("@/pages/PreferencesPage"), "PreferencesPage");
+const PrivacyPage = lazyNamed(() => import("@/pages/PrivacyPage"), "PrivacyPage");
+const ProfilePage = lazyNamed(() => import("@/pages/ProfilePage"), "ProfilePage");
+const QuoteComparePage = lazyNamed(() => import("@/pages/QuoteComparePage"), "QuoteComparePage");
+const RegisterPage = lazyNamed(() => import("@/pages/RegisterPage"), "RegisterPage");
+const RepairsPage = lazyNamed(() => import("@/pages/RepairsPage"), "RepairsPage");
+const ResetPasswordPage = lazyNamed(() => import("@/pages/ResetPasswordPage"), "ResetPasswordPage");
+const RoadsidePage = lazyNamed(() => import("@/pages/RoadsidePage"), "RoadsidePage");
+const SecuritySettingsPage = lazyNamed(() => import("@/pages/SecuritySettingsPage"), "SecuritySettingsPage");
+const SupportPage = lazyNamed(() => import("@/pages/SupportPage"), "SupportPage");
+const VehicleDetailPage = lazyNamed(() => import("@/pages/VehicleDetailPage"), "VehicleDetailPage");
+const VehiclesPage = lazyNamed(() => import("@/pages/VehiclesPage"), "VehiclesPage");
+const VerifyEmailPage = lazyNamed(() => import("@/pages/VerifyEmailPage"), "VerifyEmailPage");
+const VerifyPhonePage = lazyNamed(() => import("@/pages/VerifyPhonePage"), "VerifyPhonePage");
+const PublicKnowledgeHubPage = lazyNamed(
+  () => import("@/pages/PublicKnowledgeHubPage"),
+  "PublicKnowledgeHubPage"
+);
+const PublicHomePage = lazyNamed(() => import("@/pages/PublicHomePage"), "PublicHomePage");
+const EnterprisePage = lazyNamed(() => import("@/pages/EnterprisePage"), "EnterprisePage");
+const WhyAutoInsurePage = lazyNamed(() => import("@/pages/WhyAutoInsurePage"), "WhyAutoInsurePage");
+const PublicSupportPage = lazyNamed(() => import("@/pages/PublicSupportPage"), "PublicSupportPage");
+const StaffDashboardPage = lazyNamed(() => import("@/pages/StaffDashboardPage"), "StaffDashboardPage");
+const InsuranceGuidePage = lazyNamed(
+  () => import("@/pages/InsuranceGuidePage"),
+  "InsuranceGuidePage"
+);
+const HealthInsuranceLandingPage = lazyNamed(
+  () => import("@/pages/HealthInsuranceLandingPage"),
+  "HealthInsuranceLandingPage"
+);
+const HealthDashboardPage = lazyNamed(
+  () => import("@/pages/HealthDashboardPage"),
+  "HealthDashboardPage"
+);
+const LifeInsuranceLandingPage = lazyNamed(
+  () => import("@/pages/LifeInsuranceLandingPage"),
+  "LifeInsuranceLandingPage"
+);
+const LifeDashboardPage = lazyNamed(
+  () => import("@/pages/LifeDashboardPage"),
+  "LifeDashboardPage"
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -46,9 +83,15 @@ const queryClient = new QueryClient({
   },
 });
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { session, isLoading, aalRequired } = useAuth();
-  if (isLoading) {
+function ProtectedRoute({
+  children,
+  allowedRoles,
+}: {
+  children: React.ReactNode;
+  allowedRoles?: AppRole[];
+}) {
+  const { session, authContext, isLoading, aalRequired } = useAuth();
+  if (isLoading || (session && !authContext)) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
         Loading your secure session...
@@ -61,13 +104,91 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (aalRequired) {
     return <Navigate to="/mfa/challenge" replace />;
   }
+  if (allowedRoles && authContext) {
+    const currentRole = normalizeRole(authContext.role);
+    if (!allowedRoles.includes(currentRole)) {
+      return (
+        <main
+          role="alert"
+          className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-center text-foreground"
+        >
+          <h1 className="text-2xl font-bold">403 — Access Denied</h1>
+          <p className="max-w-md text-sm text-muted-foreground">
+            Your account role does not have permission to access this workspace.
+          </p>
+          <Link
+            to={getRoleDashboardPath(currentRole)}
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            Return to Your Dashboard
+          </Link>
+        </main>
+      );
+    }
+  }
   return <>{children}</>;
+}
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+      Loading page...
+    </div>
+  );
 }
 
 export function AppRoutes() {
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path="/" element={<PublicHomePage />} />
+        <Route path="/enterprise" element={<EnterprisePage />} />
+        <Route path="/health" element={<HealthInsuranceLandingPage />} />
+        <Route path="/insurance/health" element={<HealthInsuranceLandingPage />} />
+        <Route path="/life" element={<LifeInsuranceLandingPage />} />
+        <Route path="/insurance/life" element={<LifeInsuranceLandingPage />} />
+        <Route path="/why-autoinsure" element={<WhyAutoInsurePage />} />
+        <Route path="/support-center" element={<PublicSupportPage />} />
+        <Route path="/knowledge-hub" element={<PublicKnowledgeHubPage topic="hub" />} />
+        <Route path="/insurance/car" element={<InsuranceGuidePage vehicleKind="car" topic="hub" />} />
+        <Route
+          path="/insurance/car/third-party"
+          element={<InsuranceGuidePage vehicleKind="car" topic="third-party" />}
+        />
+        <Route
+          path="/insurance/car/comprehensive"
+          element={<InsuranceGuidePage vehicleKind="car" topic="comprehensive" />}
+        />
+        <Route
+          path="/insurance/car/own-damage"
+          element={<InsuranceGuidePage vehicleKind="car" topic="own-damage" />}
+        />
+        <Route
+          path="/insurance/car/zero-depreciation"
+          element={<InsuranceGuidePage vehicleKind="car" topic="zero-depreciation" />}
+        />
+        <Route path="/insurance/bike" element={<InsuranceGuidePage vehicleKind="bike" topic="hub" />} />
+        <Route
+          path="/insurance/bike/third-party"
+          element={<InsuranceGuidePage vehicleKind="bike" topic="third-party" />}
+        />
+        <Route
+          path="/insurance/bike/comprehensive"
+          element={<InsuranceGuidePage vehicleKind="bike" topic="comprehensive" />}
+        />
+        <Route
+          path="/insurance/bike/own-damage"
+          element={<InsuranceGuidePage vehicleKind="bike" topic="own-damage" />}
+        />
+        <Route
+          path="/insurance/bike/zero-depreciation"
+          element={<InsuranceGuidePage vehicleKind="bike" topic="zero-depreciation" />}
+        />
+        <Route path="/car-insurance" element={<PublicKnowledgeHubPage topic="car" />} />
+        <Route path="/bike-insurance" element={<PublicKnowledgeHubPage topic="bike" />} />
+        <Route path="/glossary" element={<PublicKnowledgeHubPage topic="glossary" />} />
+        <Route path="/policy-comparison" element={<PublicKnowledgeHubPage topic="comparison" />} />
+        <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/auth/callback" element={<AuthCallbackPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
@@ -134,7 +255,7 @@ export function AppRoutes() {
       <Route
         path="/policies"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <PoliciesPage />
           </ProtectedRoute>
         }
@@ -142,7 +263,7 @@ export function AppRoutes() {
       <Route
         path="/policies/quotes"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <QuoteComparePage />
           </ProtectedRoute>
         }
@@ -150,7 +271,7 @@ export function AppRoutes() {
       <Route
         path="/policies/:policyId"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <PolicyDetailPage />
           </ProtectedRoute>
         }
@@ -158,7 +279,7 @@ export function AppRoutes() {
       <Route
         path="/claims"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <ClaimsPage />
           </ProtectedRoute>
         }
@@ -166,7 +287,7 @@ export function AppRoutes() {
       <Route
         path="/claims/new"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <ClaimWizardPage />
           </ProtectedRoute>
         }
@@ -174,7 +295,7 @@ export function AppRoutes() {
       <Route
         path="/claims/:claimId"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <ClaimDetailPage />
           </ProtectedRoute>
         }
@@ -182,7 +303,7 @@ export function AppRoutes() {
       <Route
         path="/documents"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <DocumentsPage />
           </ProtectedRoute>
         }
@@ -190,7 +311,7 @@ export function AppRoutes() {
       <Route
         path="/payments"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <PaymentsPage />
           </ProtectedRoute>
         }
@@ -198,7 +319,7 @@ export function AppRoutes() {
       <Route
         path="/payments/:paymentId"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <PaymentDetailPage />
           </ProtectedRoute>
         }
@@ -206,7 +327,7 @@ export function AppRoutes() {
       <Route
         path="/repairs"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <RepairsPage />
           </ProtectedRoute>
         }
@@ -214,7 +335,7 @@ export function AppRoutes() {
       <Route
         path="/garages"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <GaragesPage />
           </ProtectedRoute>
         }
@@ -276,28 +397,83 @@ export function AppRoutes() {
         }
       />
       <Route
-        path="/dashboard"
+        path="/customer/dashboard"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["customer"]}>
             <DashboardPage />
           </ProtectedRoute>
         }
       />
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
+      <Route
+        path="/health/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["customer"]}>
+            <HealthDashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/life/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["customer"]}>
+            <LifeDashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["customer"]}>
+            <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/claims/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer"]}>
+            <StaffDashboardPage role="claims_officer" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/fraud/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["fraud_investigator"]}>
+            <StaffDashboardPage role="fraud_investigator" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/finance/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["finance_manager"]}>
+            <StaffDashboardPage role="finance_manager" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["admin"]}>
+            <StaffDashboardPage role="admin" />
+          </ProtectedRoute>
+        }
+      />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
-        </AuthProvider>
-      </QueryClientProvider>
-    </MotionConfig>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

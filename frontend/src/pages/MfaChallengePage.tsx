@@ -30,7 +30,7 @@ export function MfaChallengePage() {
       }
       const verifiedTotp = data.totp.find((f) => f.status === "verified");
       if (!verifiedTotp) {
-        navigate("/dashboard", { replace: true });
+        navigate("/customer/dashboard", { replace: true });
         return;
       }
       setFactorId(verifiedTotp.id);

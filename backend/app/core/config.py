@@ -117,14 +117,23 @@ class Settings(BaseSettings):
     insuremate_default_language: Literal["en", "ta"] = "en"
     insuremate_enable_feedback: bool = True
 
-    # Phase 9: Communications, External Grievance & Privacy Settings
-    email_provider_mode: Literal["unavailable", "smtp", "resend"] = "unavailable"
+    # Phase 9: Communications, Brevo, External Grievance & Privacy Settings
+    email_provider_mode: Literal["unavailable", "smtp", "resend", "brevo"] = "unavailable"
     email_from_address: str = "no-reply@autoinsure.local"
-    sms_provider_mode: Literal["unavailable", "msg91", "twilio"] = "unavailable"
+    sms_provider_mode: Literal["unavailable", "msg91", "twilio", "brevo"] = "unavailable"
     sms_dlt_entity_id: str = ""
     sms_dlt_sender_id: str = ""
-    whatsapp_provider_mode: Literal["unavailable", "meta_cloud"] = "unavailable"
+    whatsapp_provider_mode: Literal["unavailable", "meta_cloud", "brevo"] = "unavailable"
     whatsapp_business_phone_id: str = ""
+    brevo_api_key: str = ""
+    brevo_api_base_url: str = "https://api.brevo.com/v3"
+    brevo_sender_email: str = ""
+    brevo_sender_name: str = "AutoInsure AI"
+    brevo_sms_sender: str = "AutoInsureAI"
+    brevo_whatsapp_enabled: bool = False
+    brevo_whatsapp_sender_number: str = ""
+    brevo_timeout_seconds: float = 10.0
+    brevo_max_retries: int = 2
     notification_webhook_secret: str = "dev-only-notification-webhook-secret"  # noqa: S105
     external_grievance_provider_mode: Literal["unavailable", "configured"] = "unavailable"
     privacy_policy_version: str = "2026-11"
@@ -161,6 +170,15 @@ class Settings(BaseSettings):
     overpass_cache_ttl_seconds: int = 86400
     overpass_max_parallel_requests: int = 2
     overpass_user_agent: str = "AutoInsureAI/1.0"
+
+    # Demo Account Seeding (Disabled by default; never enable in production)
+    demo_seed_enabled: bool = False
+
+    # Cloudflare Turnstile Server-Side Siteverify
+    turnstile_secret_key: str = ""
+    turnstile_allowed_hostnames: str = "autolnsure-al.vercel.app,localhost,127.0.0.1"
+    turnstile_verify_url: str = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+    turnstile_timeout_seconds: float = 8.0
 
     @field_validator("allowed_origins")
     @classmethod

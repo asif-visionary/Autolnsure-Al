@@ -81,7 +81,7 @@ export function OnboardingPage() {
       try {
         const data = await apiRequest<OnboardingStatusPayload>("/customer/onboarding/status");
         if (data.onboarding_completed) {
-          navigate("/dashboard", { replace: true });
+          navigate("/customer/dashboard", { replace: true });
           return;
         }
         setStep(data.onboarding_step || 1);

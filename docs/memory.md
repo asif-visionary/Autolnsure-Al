@@ -1,8 +1,8 @@
 # Project Memory — AutoInsure AI
 
-**Last Updated:** 2026-11-30  
-**Current Project Stage:** Phase 9 Communications, Grievances, Education, Preferences & Privacy Implemented (`T9-01`..`T9-04` Done) — Live external SMTP/DLT SMS/WhatsApp/Bima Bharosa, live Ollama daemon, live Razorpay KYC, live ClamAV, and live PostgreSQL RLS pending before production  
-**Current Architecture Version:** v1.7.0  
+**Last Updated:** 2026-12-01  
+**Current Project Stage:** Phases 0–9 Complete + Public Website, 10 Comprehensive Car & Bike Insurance Guides, 5-Role Navigation & RBAC, Staff/Fraud (`IsolationForest`)/Reserve Estimation Backend, Lighthouse Optimization, **Health Insurance Management Module** (`20261201_0014`), **Life Insurance Management Module** (`20261201_0015`), **Brevo Transactional Notifications**, **MapLibre GL JS + OpenFreeMap**, and **Cloudflare Turnstile Security Integration** Implemented — Live DLT SMS templates, live WhatsApp Business sender activation, live Ollama daemon, live Razorpay KYC, live ClamAV, and Supabase Dashboard Turnstile CAPTCHA toggle pending before production  
+**Current Architecture Version:** v2.0.3  
 
 ---
 

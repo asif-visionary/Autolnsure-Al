@@ -47,14 +47,16 @@ def build_database_url(*, async_mode: bool = True) -> URL | str:
             f"Missing required PostgreSQL configuration environment variable(s): {', '.join(missing)}"
         )
 
+    driver = "postgresql+asyncpg" if async_mode else "postgresql+psycopg"
+    query = {} if async_mode else {"sslmode": settings.db_sslmode or "require"}
     return URL.create(
-        drivername="postgresql+psycopg",
+        drivername=driver,
         username=settings.db_user,
         password=settings.db_password,
         host=settings.db_host,
         port=settings.db_port,
         database=settings.db_name,
-        query={"sslmode": settings.db_sslmode or "require"},
+        query=query,
     )
 
 
@@ -78,6 +80,9 @@ def get_engine() -> AsyncEngine:
     if _engine is None:
         url = build_database_url(async_mode=True)
         is_sqlite = isinstance(url, str) and url.startswith("sqlite")
+        is_asyncpg = (isinstance(url, URL) and url.drivername == "postgresql+asyncpg") or (
+            isinstance(url, str) and url.startswith("postgresql+asyncpg")
+        )
         engine_kwargs: dict[str, Any] = {
             "echo": False,
             "future": True,
@@ -88,6 +93,12 @@ def get_engine() -> AsyncEngine:
             engine_kwargs["pool_size"] = 5
             engine_kwargs["max_overflow"] = 10
             engine_kwargs["pool_timeout"] = 30
+        if is_asyncpg:
+            settings = get_settings()
+            connect_args: dict[str, Any] = {"statement_cache_size": 0}
+            if settings.db_sslmode != "disable":
+                connect_args["ssl"] = settings.db_sslmode or "require"
+            engine_kwargs["connect_args"] = connect_args
         _engine = create_async_engine(url, **engine_kwargs)
     return _engine
 

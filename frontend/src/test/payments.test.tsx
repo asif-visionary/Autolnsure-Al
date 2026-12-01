@@ -328,4 +328,163 @@ describe("Phase 6 Payments & Razorpay Checkout UI", () => {
       expect(screen.getByText(/Enter a valid INR amount/i)).toBeInTheDocument();
     });
   });
+
+  it("runs Pay Now -> Razorpay Checkout -> verify -> Payment Successful and handles dismiss retry", async () => {
+    let dismissCallback: (() => void) | undefined;
+    let successCallback:
+      | ((resp: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => void)
+      | undefined;
+
+    class MockRazorpay {
+      constructor(opts: {
+        handler: typeof successCallback;
+        modal?: { ondismiss?: () => void };
+      }) {
+        successCallback = opts.handler;
+        dismissCallback = opts.modal?.ondismiss;
+      }
+      on() {
+        // noop
+      }
+      open() {
+        // noop
+      }
+    }
+    (window as unknown as { Razorpay?: typeof MockRazorpay }).Razorpay = MockRazorpay;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/customer/payments/capabilities")) {
+          return new Response(
+            JSON.stringify({
+              gateway: "razorpay",
+              mode: "razorpay_test",
+              available: true,
+              checkout_key_id: "rzp_test_MockKey",
+              upi_intent_supported: true,
+              dynamic_qr_supported: true,
+              cards_supported: true,
+              netbanking_supported: true,
+              capture_mode: "automatic",
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (url.includes("/customer/payments/obligations")) {
+          return new Response(
+            JSON.stringify([
+              {
+                id: "ob-pay-1",
+                policy_id: "pol-1",
+                renewal_request_id: null,
+                quote_id: null,
+                obligation_type: "policy_premium",
+                policy_number_masked: "******0001",
+                insurer_name: "AutoInsure Demo",
+                vehicle_registration_masked: "KA01**1234",
+                vehicle_make_model: "Maruti Swift",
+                policy_type: "comprehensive",
+                base_premium_paise: 1000000,
+                tax_paise: 180000,
+                discount_paise: 0,
+                amount_paise: 1180000,
+                currency: "INR",
+                status: "unpaid",
+                eligibility_state: "payment_available",
+                eligibility_reason: null,
+                source_reference: "POL-DEMO-2026-0001",
+                due_at: null,
+                paid_at: null,
+                created_at: new Date().toISOString(),
+              },
+            ]),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (url.includes("/customer/payments/create-order")) {
+          return new Response(
+            JSON.stringify({
+              id: "ord-local-1",
+              premium_obligation_id: "ob-pay-1",
+              gateway: "razorpay",
+              gateway_order_id: "order_Test123",
+              receipt_ref: "rcpt_test123",
+              amount_paise: 1180000,
+              currency: "INR",
+              order_status: "order_created",
+              checkout_key_id: "rzp_test_MockKey",
+              merchant_name: "AutoInsure AI",
+              upi_intent_supported: true,
+              dynamic_qr_supported: true,
+              cards_supported: true,
+              netbanking_supported: true,
+              expires_at: new Date(Date.now() + 900_000).toISOString(),
+              created_at: new Date().toISOString(),
+            }),
+            { status: 201, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (url.includes("/customer/payments/verify")) {
+          return new Response(
+            JSON.stringify({
+              payment_id: "pay-local-1",
+              payment_order_id: "ord-local-1",
+              order_status: "payment_captured",
+              obligation_status: "paid",
+              receipt_available: true,
+              message: "Payment verified and confirmed.",
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({ items: [], total: 0, page: 1, page_size: 10 }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }),
+    );
+
+    render(wrap(<PaymentsPage />));
+
+    const payBtn = await screen.findByRole("button", { name: /Pay Now/i });
+    expect(payBtn).toBeEnabled();
+
+    fireEvent.click(payBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Checkout opened/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Checkout Open/i })).toBeDisabled();
+    });
+
+    // Dismissing checkout transitions to retryable failed state
+    dismissCallback?.();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Payment Failed — Retry/i })).toBeEnabled();
+    });
+
+    // Retry and complete payment
+    fireEvent.click(screen.getByRole("button", { name: /Payment Failed — Retry/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Checkout Open/i })).toBeDisabled();
+    });
+
+    successCallback?.({
+      razorpay_order_id: "order_Test123",
+      razorpay_payment_id: "pay_Test123",
+      razorpay_signature: "sig_test_1234567890abcdef",
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByText(/Payment verified and confirmed/i).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText(/Ref: pay_Test123/i)).toBeInTheDocument();
+    });
+
+    delete (window as unknown as { Razorpay?: unknown }).Razorpay;
+  });
 });

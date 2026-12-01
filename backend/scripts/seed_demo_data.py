@@ -69,13 +69,13 @@ async def seed_demo_data() -> None:
             db.add(UserRole(user_id=DEMO_CUSTOMER_ID, role="customer"))
 
         # 2. Synthetic Insurer
-        if (await db.execute(select(Insurer).where(Insurer.code == "DEMO_INSURER"))).scalar_one_or_none() is None:
+        if (await db.execute(select(Insurer).where(Insurer.provider_code == "DEMO_INSURER"))).scalar_one_or_none() is None:
             db.add(
                 Insurer(
                     id=DEMO_INSURER_ID,
-                    code="DEMO_INSURER",
-                    name="AutoInsure Synthetic Demo General Insurance",
-                    is_active=True,
+                    provider_code="DEMO_INSURER",
+                    display_name="AutoInsure Synthetic Demo General Insurance",
+                    integration_status="sandbox_fixture",
                 )
             )
 
@@ -114,7 +114,7 @@ async def seed_demo_data() -> None:
                     insurer_code="DEMO_INSURER",
                     insurer_name="AutoInsure Synthetic Demo General Insurance",
                     policy_type="comprehensive",
-                    source_type="synthetic_demo",
+                    source_type="demonstration_sandbox",
                     status="active",
                     verification_status="customer_declared",
                     information_source="synthetic_demo_seed",
@@ -162,9 +162,9 @@ async def seed_demo_data() -> None:
                     claim_id=DEMO_CLAIM_ID,
                     customer_id=DEMO_CUSTOMER_ID,
                     event_type="claim_submitted",
-                    customer_visible=True,
-                    title="Synthetic demo claim submitted",
-                    description="Demo claim recorded for hackathon testing.",
+                    new_status="submitted",
+                    is_customer_visible=True,
+                    description="Synthetic demo claim recorded for hackathon testing.",
                     actor_type="system",
                 )
             )

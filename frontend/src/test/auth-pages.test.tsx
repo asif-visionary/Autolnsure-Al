@@ -20,6 +20,17 @@ const mockAuth = {
   signUp: vi.fn(),
   resetPasswordForEmail: vi.fn(),
   exchangeCodeForSession: vi.fn(),
+  getUser: vi.fn().mockResolvedValue({
+    data: {
+      user: {
+        id: "user-1",
+        email: "karthik@example.com",
+        app_metadata: { provider: "google" },
+        user_metadata: { full_name: "Karthik" },
+      },
+    },
+    error: null,
+  }),
   verifyOtp: vi.fn(),
   signOut: vi.fn().mockResolvedValue({}),
   mfa: {
@@ -33,6 +44,11 @@ const mockAuth = {
 
 vi.mock("@/lib/supabase", () => ({
   getSupabaseClient: () => ({ auth: mockAuth }),
+  signInWithGoogle: () =>
+    mockAuth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: "http://localhost:5173/auth/callback" },
+    }),
 }));
 
 vi.mock("@/lib/env", () => ({
@@ -128,5 +144,74 @@ describe("Phase 1 Auth UI pages", () => {
       await screen.findByText(/if an eligible account exists, a one-time sign-in link has been sent/i)
     ).toBeInTheDocument();
     expect(mockAuth.signInWithOtp).toHaveBeenCalled();
+  });
+
+  it("initiates Google OAuth via Continue with Google and handles errors cleanly", async () => {
+    const user = userEvent.setup();
+    mockAuth.signInWithOAuth.mockResolvedValueOnce({
+      data: { provider: "google", url: "https://accounts.google.com/o/oauth2/auth" },
+      error: null,
+    });
+    renderWithProviders("/login", <LoginPage />);
+
+    const googleBtn = screen.getByRole("button", { name: /continue with google/i });
+    await user.click(googleBtn);
+
+    expect(mockAuth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: "http://localhost:5173/auth/callback" },
+    });
+    expect(screen.getByRole("button", { name: /redirecting to google/i })).toBeDisabled();
+  });
+
+  it("displays accessible error message when Google OAuth fails to start", async () => {
+    const user = userEvent.setup();
+    mockAuth.signInWithOAuth.mockResolvedValueOnce({
+      data: { provider: "google", url: null },
+      error: { message: "Provider disabled" },
+    });
+    renderWithProviders("/login", <LoginPage />);
+
+    await user.click(screen.getByRole("button", { name: /continue with google/i }));
+
+    expect(
+      await screen.findByText(/unable to start google sign-in right now/i)
+    ).toBeInTheDocument();
+  });
+
+  it("initiates GitHub OAuth via Continue with GitHub and prevents duplicate clicks", async () => {
+    const user = userEvent.setup();
+    mockAuth.signInWithOAuth.mockResolvedValueOnce({
+      data: { provider: "github", url: "https://github.com/login/oauth/authorize" },
+      error: null,
+    });
+    renderWithProviders("/login", <LoginPage />);
+
+    const githubBtn = screen.getByRole("button", { name: /continue with github/i });
+    await user.click(githubBtn);
+
+    expect(mockAuth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "github",
+      options: {
+        redirectTo: "http://localhost:5173/auth/callback",
+        scopes: "read:user user:email",
+      },
+    });
+    expect(screen.getByRole("button", { name: /redirecting to github/i })).toBeDisabled();
+  });
+
+  it("displays accessible error message when GitHub OAuth fails to start", async () => {
+    const user = userEvent.setup();
+    mockAuth.signInWithOAuth.mockResolvedValueOnce({
+      data: { provider: "github", url: null },
+      error: { message: "Provider disabled" },
+    });
+    renderWithProviders("/login", <LoginPage />);
+
+    await user.click(screen.getByRole("button", { name: /continue with github/i }));
+
+    expect(
+      await screen.findByText(/unable to start github sign-in right now/i)
+    ).toBeInTheDocument();
   });
 });

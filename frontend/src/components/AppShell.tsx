@@ -1,59 +1,21 @@
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  Bell,
-  BookOpen,
-  Car,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  CreditCard,
-  FileCheck2,
-  FileLock2,
-  FolderOpen,
-  LifeBuoy,
-  LayoutDashboard,
-  LogOut,
-  MapPin,
-  MessageSquareWarning,
-  ShieldCheck,
-  ShieldPlus,
-  SlidersHorizontal,
-  Truck,
-  User,
-  WifiOff,
-  Wrench,
-  X,
-} from "lucide-react";
-import { InsureMateWidget } from "@/components/assistant/InsureMateWidget";
+import { ChevronLeft, ChevronRight, LogOut, ShieldCheck, WifiOff, X } from "lucide-react";
 import { CustomerHeader } from "@/components/dashboard/CustomerHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { ROLE_NAV_MENUS } from "@/lib/navigation";
+import { getRoleDisplayName, normalizeRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import type { NotificationsPreviewSection } from "@/types/dashboard";
 
-const NAV_ITEMS = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/vehicles", label: "My Vehicles", icon: Car },
-  { to: "/policies", label: "My Policies", icon: ShieldPlus },
-  { to: "/claims", label: "My Claims", icon: ClipboardList },
-  { to: "/documents", label: "My Documents", icon: FolderOpen },
-  { to: "/payments", label: "Payments", icon: CreditCard },
-  { to: "/repairs", label: "Repair Tracking", icon: Wrench },
-  { to: "/garages", label: "Garage Locator", icon: MapPin },
-  { to: "/roadside", label: "Roadside Assist", icon: Truck },
-  { to: "/support", label: "Support", icon: LifeBuoy },
-  { to: "/notifications", label: "Notifications", icon: Bell },
-  { to: "/grievances", label: "Grievances", icon: MessageSquareWarning },
-  { to: "/education", label: "Education", icon: BookOpen },
-  { to: "/policy-links", label: "Link Existing Policy", icon: FileCheck2 },
-  { to: "/profile", label: "My Profile", icon: User },
-  { to: "/preferences", label: "Preferences", icon: SlidersHorizontal },
-  { to: "/privacy", label: "Privacy & Data", icon: FileLock2 },
-  { to: "/settings/security", label: "Security & MFA", icon: ShieldCheck },
-];
+const InsureMateWidget = lazy(() =>
+  import("@/components/assistant/InsureMateWidget").then((m) => ({
+    default: m.InsureMateWidget,
+  }))
+);
 
 export function AppShell({
   title,
@@ -95,9 +57,19 @@ export function AppShell({
     });
   };
 
+  const role = normalizeRole(authContext?.role);
+  const navItems = ROLE_NAV_MENUS[role];
+  const currentFullPath = `${location.pathname}${location.search}`;
+
+  const isLinkActive = (to: string) =>
+    to.includes("?")
+      ? currentFullPath === to
+      : location.pathname === to ||
+        (to === "/customer/dashboard" && location.pathname === "/dashboard");
+
   const handleLogout = async () => {
     await signOut();
-    navigate("/login");
+    navigate("/", { replace: true });
   };
 
   return (
@@ -143,26 +115,45 @@ export function AppShell({
               {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
             </Button>
           </div>
-          <nav aria-label="Customer portal navigation" className="flex-1 space-y-1 p-3">
-            {NAV_ITEMS.map((item) => {
+          <nav aria-label={`${getRoleDisplayName(role)} navigation`} className="flex-1 space-y-1 overflow-y-auto p-3">
+            {navItems.map((item) => {
               const Icon = item.icon;
-              const active = location.pathname === item.to;
+              const active = isLinkActive(item.to);
               return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  title={collapsed ? item.label : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
-                    active
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                    collapsed && "justify-center px-2"
+                <div key={item.to} className="space-y-0.5">
+                  <Link
+                    to={item.to}
+                    title={collapsed ? item.label : undefined}
+                    className={cn(
+                      "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                      active
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                      collapsed && "justify-center px-2"
+                    )}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </Link>
+                  {!collapsed && item.children && (
+                    <div className="ml-6 space-y-0.5 border-l pl-2.5">
+                      {item.children.map((child) => (
+                        <Link
+                          key={child.to}
+                          to={child.to}
+                          className={cn(
+                            "block rounded px-2 py-1 text-xs transition-colors",
+                            isLinkActive(child.to)
+                              ? "font-semibold text-primary"
+                              : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                          )}
+                        >
+                          {child.label}
+                        </Link>
+                      ))}
+                    </div>
                   )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </Link>
+                </div>
               );
             })}
           </nav>
@@ -211,23 +202,38 @@ export function AppShell({
                   <X className="h-5 w-5" />
                 </Button>
               </div>
-              <nav aria-label="Mobile navigation" className="flex-1 space-y-1 p-4">
-                {NAV_ITEMS.map((item) => {
+              <nav aria-label="Mobile navigation" className="flex-1 space-y-1 overflow-y-auto p-4">
+                {navItems.map((item) => {
                   const Icon = item.icon;
-                  const active = location.pathname === item.to;
+                  const active = isLinkActive(item.to);
                   return (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      onClick={() => setMobileOpen(false)}
-                      className={cn(
-                        "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium",
-                        active ? "bg-primary text-primary-foreground" : "hover:bg-secondary"
+                    <div key={item.to} className="space-y-0.5">
+                      <Link
+                        to={item.to}
+                        onClick={() => setMobileOpen(false)}
+                        className={cn(
+                          "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium",
+                          active ? "bg-primary text-primary-foreground" : "hover:bg-secondary"
+                        )}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                        {item.label}
+                      </Link>
+                      {item.children && (
+                        <div className="ml-6 space-y-0.5 border-l pl-2.5">
+                          {item.children.map((child) => (
+                            <Link
+                              key={child.to}
+                              to={child.to}
+                              onClick={() => setMobileOpen(false)}
+                              className="block rounded px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
+                            >
+                              {child.label}
+                            </Link>
+                          ))}
+                        </div>
                       )}
-                    >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                      {item.label}
-                    </Link>
+                    </div>
                   );
                 })}
               </nav>
@@ -282,7 +288,11 @@ export function AppShell({
           </main>
         </div>
       </div>
-      <InsureMateWidget />
+      {role === "customer" && (
+        <Suspense fallback={null}>
+          <InsureMateWidget />
+        </Suspense>
+      )}
     </div>
   );
 }

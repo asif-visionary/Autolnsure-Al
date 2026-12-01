@@ -331,9 +331,18 @@ class NotificationsService:
         action_url: str | None = None,
         is_critical: bool = False,
         channels: tuple[str, ...] = ("in_app",),
+        recipient_email: str | None = None,
+        recipient_phone: str | None = None,
     ) -> list[NotificationOutbox]:
         """Idempotently enqueue and dispatch notifications across requested channels."""
         pref = await self.get_or_create_preferences(customer_id)
+        if recipient_phone is None:
+            from app.modules.identity.models import CustomerProfile
+
+            prof_res = await self.db.execute(
+                select(CustomerProfile.phone_e164).where(CustomerProfile.id == customer_id)
+            )
+            recipient_phone = prof_res.scalar_one_or_none()
         pref_field = CATEGORY_TO_PREF_FIELD.get(category)
         category_allowed = True if is_critical else bool(getattr(pref, pref_field, True) if pref_field else True)
 
@@ -408,7 +417,23 @@ class NotificationsService:
                 continue
 
             adapter = self.providers[channel]
-            result = adapter.send(recipient=None, title=title, body=body, dedup_key=dedup_key)
+            recipient = (
+                recipient_email
+                if channel == "email"
+                else (recipient_phone if channel in {"sms", "whatsapp"} else None)
+            )
+            try:
+                result = adapter.send(recipient=recipient, title=title, body=body, dedup_key=dedup_key)
+            except Exception as exc:
+                from app.modules.phase9.providers import ChannelDeliveryResult
+
+                result = ChannelDeliveryResult(
+                    status="failed",
+                    provider_name=getattr(adapter, "channel", channel),
+                    provider_message_id=None,
+                    response_code="DISPATCH_EXCEPTION",
+                    detail=f"Provider dispatch failed ({type(exc).__name__}).",
+                )
 
             outbox = NotificationOutbox(
                 customer_id=customer_id,
@@ -470,9 +495,20 @@ class NotificationsService:
                 status.HTTP_401_UNAUTHORIZED,
             )
 
-        provider_event_id = str(payload.get("event_id") or "").strip()
-        event_type = str(payload.get("event_type") or "").strip()
-        provider_message_id = str(payload.get("provider_message_id") or "").strip()
+        provider_event_id = str(
+            payload.get("event_id")
+            or payload.get("id")
+            or payload.get("message-id")
+            or payload.get("messageId")
+            or ""
+        ).strip()
+        event_type = str(payload.get("event_type") or payload.get("event") or "").strip().lower()
+        provider_message_id = str(
+            payload.get("provider_message_id")
+            or payload.get("message-id")
+            or payload.get("messageId")
+            or ""
+        ).strip()
         if not provider_event_id or not event_type:
             raise AppError(
                 "INVALID_WEBHOOK_PAYLOAD",
@@ -512,12 +548,23 @@ class NotificationsService:
             )
             outbox = ob_res.scalar_one_or_none()
             if outbox is not None:
-                if event_type in {"delivered", "message.delivered"}:
+                if event_type in {"delivered", "message.delivered", "opened", "click"}:
                     outbox.status = "delivered"
                     outbox.delivered_at = now
-                elif event_type in {"failed", "bounced", "undelivered"}:
+                elif event_type in {"sent", "request"}:
+                    if outbox.status == "queued":
+                        outbox.status = "sent"
+                elif event_type in {
+                    "failed",
+                    "bounced",
+                    "soft_bounce",
+                    "hard_bounce",
+                    "blocked",
+                    "invalid_email",
+                    "undelivered",
+                }:
                     outbox.status = "failed"
-                    outbox.failure_reason = str(payload.get("reason") or "Provider delivery failure")
+                    outbox.failure_reason = str(payload.get("reason") or f"Provider delivery event: {event_type}")
 
         await self.db.commit()
         return NotificationWebhookAckResponse(

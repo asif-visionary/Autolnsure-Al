@@ -1,0 +1,166 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  BarChart3,
+  BookOpen,
+  Bot,
+  Briefcase,
+  Car,
+  CheckCircle2,
+  ClipboardCheck,
+  ClipboardList,
+  Cpu,
+  CreditCard,
+  Database,
+  FileCheck2,
+  FileSearch,
+  FolderOpen,
+  HeartPulse,
+  History,
+  Landmark,
+  LayoutDashboard,
+  LifeBuoy,
+  Lock,
+  MapPin,
+  Receipt,
+  Scale,
+  Settings,
+  ShieldAlert,
+  ShieldCheck,
+  Umbrella,
+  ShieldPlus,
+  Truck,
+  User,
+  Users,
+} from "lucide-react";
+import type { AppRole } from "./roles";
+
+export interface NavSubItem {
+  to: string;
+  label: string;
+}
+
+export interface NavMenuItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  children?: NavSubItem[];
+}
+
+export const ROLE_NAV_MENUS: Record<AppRole, NavMenuItem[]> = {
+  customer: [
+    { to: "/customer/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/health/dashboard", label: "Health Insurance", icon: HeartPulse },
+    { to: "/life/dashboard", label: "Life Insurance", icon: Umbrella },
+    { to: "/vehicles", label: "My Vehicles", icon: Car },
+    { to: "/policies", label: "My Policies", icon: ShieldPlus },
+    {
+      to: "/claims",
+      label: "Claims",
+      icon: ClipboardList,
+      children: [
+        { to: "/claims/new", label: "Submit a Claim" },
+        { to: "/claims", label: "My Claims" },
+        { to: "/claims?view=status", label: "Claim Status" },
+      ],
+    },
+    { to: "/documents", label: "Documents", icon: FolderOpen },
+    {
+      to: "/payments",
+      label: "Payments",
+      icon: CreditCard,
+      children: [
+        { to: "/payments", label: "Payment History" },
+        { to: "/payments?view=refunds", label: "Refund Status" },
+      ],
+    },
+    { to: "/garages", label: "Garage Locator", icon: MapPin },
+    { to: "/roadside", label: "Roadside Assistance", icon: Truck },
+    { to: "/education", label: "InsureMate & Knowledge", icon: Bot },
+    { to: "/profile", label: "Profile and Settings", icon: User },
+    { to: "/support", label: "Help and Support", icon: LifeBuoy },
+  ],
+  claims_officer: [
+    { to: "/claims/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/claims/dashboard?section=assigned", label: "Assigned Claims", icon: Briefcase },
+    {
+      to: "/claims/dashboard?section=management",
+      label: "Claim Management",
+      icon: ClipboardList,
+      children: [
+        { to: "/claims/dashboard?section=new-claims", label: "New Claims" },
+        { to: "/claims/dashboard?section=in-review", label: "In Review" },
+        { to: "/claims/dashboard?section=pending-info", label: "Pending Information" },
+        { to: "/claims/dashboard?section=completed", label: "Completed Claims" },
+      ],
+    },
+    { to: "/claims/dashboard?section=documents", label: "Document Verification", icon: FileCheck2 },
+    {
+      to: "/claims/dashboard?section=ai-assessment",
+      label: "AI Claim Assessment",
+      icon: Cpu,
+      children: [
+        { to: "/claims/dashboard?section=amount-prediction", label: "Claim Amount Prediction" },
+        { to: "/claims/dashboard?section=damage-assessment", label: "Damage Assessment" },
+        { to: "/claims/dashboard?section=explanation", label: "Estimation Explanation" },
+      ],
+    },
+    { to: "/claims/dashboard?section=decision-queue", label: "Claim Decision Queue", icon: ClipboardCheck },
+    { to: "/claims/dashboard?section=history", label: "Claim History", icon: History },
+    { to: "/claims/dashboard?section=reports", label: "Reports and Analytics", icon: BarChart3 },
+    { to: "/notifications", label: "Notifications", icon: Activity },
+    { to: "/profile", label: "Profile and Settings", icon: User },
+  ],
+  fraud_investigator: [
+    { to: "/fraud/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/fraud/dashboard?section=alerts", label: "Fraud Alerts", icon: AlertTriangle },
+    { to: "/fraud/dashboard?section=queue", label: "Investigation Queue", icon: ClipboardList },
+    { to: "/fraud/dashboard?section=cases", label: "Case Management", icon: Briefcase },
+    { to: "/fraud/dashboard?section=risk", label: "Risk Assessment", icon: ShieldAlert },
+    { to: "/fraud/dashboard?section=evidence", label: "Evidence Management", icon: FileSearch },
+    { to: "/fraud/dashboard?section=history", label: "Investigation History", icon: History },
+    { to: "/fraud/dashboard?section=analytics", label: "Fraud Analytics", icon: BarChart3 },
+    { to: "/fraud/dashboard?section=reports", label: "Reports", icon: BookOpen },
+    { to: "/fraud/dashboard?section=audit", label: "Audit Trail", icon: Scale },
+    { to: "/profile", label: "Profile and Settings", icon: User },
+  ],
+  finance_manager: [
+    { to: "/finance/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/finance/dashboard?section=overview", label: "Financial Overview", icon: Landmark },
+    { to: "/finance/dashboard?section=reserves", label: "Claim Reserves", icon: Database },
+    { to: "/finance/dashboard?section=reserve-prediction", label: "Reserve Prediction", icon: Cpu },
+    { to: "/finance/dashboard?section=payments", label: "Payment Monitoring", icon: CreditCard },
+    { to: "/finance/dashboard?section=refunds", label: "Refund Monitoring", icon: Receipt },
+    { to: "/finance/dashboard?section=settlements", label: "Settlement Records", icon: CheckCircle2 },
+    { to: "/finance/dashboard?section=analytics", label: "Financial Analytics", icon: BarChart3 },
+    { to: "/finance/dashboard?section=reports", label: "Reports", icon: BookOpen },
+    { to: "/finance/dashboard?section=reconciliation", label: "Audit and Reconciliation", icon: Scale },
+    { to: "/profile", label: "Profile and Settings", icon: User },
+  ],
+  admin: [
+    { to: "/admin/dashboard", label: "Admin Dashboard", icon: LayoutDashboard },
+    {
+      to: "/admin/dashboard?section=users",
+      label: "User Management",
+      icon: Users,
+      children: [
+        { to: "/admin/dashboard?section=users-customers", label: "Customers" },
+        { to: "/admin/dashboard?section=users-claims", label: "Claims Officers" },
+        { to: "/admin/dashboard?section=users-fraud", label: "Fraud Investigators" },
+        { to: "/admin/dashboard?section=users-finance", label: "Finance Managers" },
+        { to: "/admin/dashboard?section=users-admins", label: "Administrators" },
+      ],
+    },
+    { to: "/admin/dashboard?section=roles", label: "Role and Permission Management", icon: Lock },
+    { to: "/admin/dashboard?section=claims-oversight", label: "Claims Oversight", icon: ClipboardList },
+    { to: "/admin/dashboard?section=products", label: "Insurance Product Management", icon: ShieldPlus },
+    { to: "/admin/dashboard?section=ai-models", label: "AI Model Management", icon: Cpu },
+    { to: "/admin/dashboard?section=health", label: "Integration Health", icon: Activity },
+    { to: "/admin/dashboard?section=config", label: "System Configuration", icon: Settings },
+    { to: "/admin/dashboard?section=security", label: "Security and Access Control", icon: ShieldCheck },
+    { to: "/admin/dashboard?section=audit-logs", label: "Audit Logs", icon: Scale },
+    { to: "/admin/dashboard?section=analytics", label: "Platform Analytics", icon: BarChart3 },
+    { to: "/profile", label: "Profile and Settings", icon: User },
+  ],
+};

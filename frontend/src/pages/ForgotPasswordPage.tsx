@@ -1,9 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { AuthLayout } from "@/components/AuthLayout";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/security/TurnstileWidget";
+import { isTurnstileEnabled } from "@/services/security/turnstileService";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,6 +25,9 @@ export function ForgotPasswordPage() {
   const configured = isSupabaseConfigured();
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
+  const turnstileRequired = isTurnstileEnabled();
 
   const {
     register,
@@ -34,10 +42,16 @@ export function ForgotPasswordPage() {
       setErrorMsg("Password reset requires live Supabase configuration.");
       return;
     }
+    if (turnstileRequired && !captchaToken) {
+      setErrorMsg("Please complete the security verification before requesting a reset link.");
+      return;
+    }
     setErrorMsg(null);
     const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
       redirectTo: `${env.appUrl}/auth/callback?type=recovery`,
+      captchaToken: captchaToken ?? undefined,
     });
+    turnstileRef.current?.reset();
     if (error && error.message.toLowerCase().includes("rate limit")) {
       setErrorMsg("Too many reset requests. Please wait a few minutes.");
       return;
@@ -82,6 +96,11 @@ export function ForgotPasswordPage() {
                   </p>
                 )}
               </div>
+              <TurnstileWidget
+                action="forgot_password"
+                ref={turnstileRef}
+                onTokenChange={setCaptchaToken}
+              />
               <Button type="submit" className="w-full" isLoading={isSubmitting}>
                 Send reset link
               </Button>

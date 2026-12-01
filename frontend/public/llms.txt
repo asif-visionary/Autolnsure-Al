@@ -1,0 +1,12 @@
+# AutoInsure AI
+
+> AutoInsure AI is an Indian automobile insurance intelligence platform for managing car and two-wheeler policies, claims tracking, garage discovery, roadside assistance, and educational motor insurance guidance.
+
+## Public Educational Resources
+
+- [Insurance Knowledge Hub](https://autolnsure-al.vercel.app/knowledge-hub): Plain-language motor insurance guide for Indian vehicle owners.
+- [Car Insurance Guide](https://autolnsure-al.vercel.app/car-insurance): Comprehensive, third-party liability, IDV, NCB, and zero-depreciation coverage explained.
+- [Bike Insurance Guide](https://autolnsure-al.vercel.app/bike-insurance): Two-wheeler mandatory third-party and own-damage motor insurance overview.
+- [Policy Comparison Guide](https://autolnsure-al.vercel.app/policy-comparison): How to compare deductibles, add-ons, and cashless garage networks.
+- [Motor Insurance Glossary](https://autolnsure-al.vercel.app/glossary): Definitions of IDV, NCB, compulsory deductible, RTI, and IRDAI claim terms.
+- [Customer Portal Sign In](https://autolnsure-al.vercel.app/login): Authenticated access for policyholders.

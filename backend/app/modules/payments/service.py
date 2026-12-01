@@ -131,8 +131,9 @@ class PaymentsService:
         if policy.effective_to and policy.effective_to < datetime.now(UTC):
             return "policy_expired", "Policy term has ended. Request a renewal quote before paying."
         if policy.source_type == "demonstration_sandbox":
-            return "policy_not_eligible", "Demonstration sandbox policies cannot be paid with live/test orders."
-        if policy.verification_status not in _ELIGIBLE_POLICY_VERIFICATION:
+            if cap.mode != "razorpay_test":
+                return "policy_not_eligible", "Demonstration sandbox policies cannot be paid with live orders."
+        elif policy.verification_status not in _ELIGIBLE_POLICY_VERIFICATION:
             return "policy_not_eligible", "Policy must be verified before premium payment is enabled."
         _, _, total = self._derive_policy_amount_paise(policy)
         if total <= 0:
@@ -577,6 +578,28 @@ class PaymentsService:
             actor_id=str(principal.user_id),
         )
         await self.db.commit()
+
+        if order.order_status == "payment_captured":
+            try:
+                from app.modules.phase9.notifications_service import NotificationsService
+
+                await NotificationsService(self.db).dispatch_customer_notification(
+                    customer_id=principal.user_id,
+                    event_type="payment_succeeded",
+                    category="payments",
+                    dedup_key=f"payment_succeeded:{order.id}",
+                    title="Payment Successful",
+                    body=f"Your verified payment of Rs {order.amount_paise // 100} has been recorded.",
+                    why_received_reason=f"Triggered by verified payment order {order.id}.",
+                    source_reference_type="payment_order",
+                    source_reference_id=order.id,
+                    action_url="/payments",
+                    channels=("in_app", "email", "sms", "whatsapp"),
+                    recipient_email=principal.email,
+                    recipient_phone=principal.phone_e164,
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("payment_notification_dispatch_failed", order_id=str(order.id), error_type=type(exc).__name__)
 
         summary = await self._to_payment_summary(payment, ob) if payment else None
         msg = (

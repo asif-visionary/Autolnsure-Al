@@ -551,6 +551,28 @@ class ClaimsService:
                 "Concurrent claim submission conflict detected. Refresh your claims list.",
                 status.HTTP_409_CONFLICT,
             ) from None
+
+        try:
+            from app.modules.phase9.notifications_service import NotificationsService
+
+            await NotificationsService(self.db).dispatch_customer_notification(
+                customer_id=principal.user_id,
+                event_type="claim_submitted",
+                category="claims",
+                dedup_key=f"claim_submitted:{claim.id}",
+                title=f"Claim {claim.claim_number} Submitted",
+                body=f"Your motor claim {claim.claim_number} has been registered for review.",
+                why_received_reason=f"Triggered by your claim submission {claim.claim_number}.",
+                source_reference_type="claim",
+                source_reference_id=claim.id,
+                action_url=f"/claims/{claim.id}",
+                channels=("in_app", "email", "sms", "whatsapp"),
+                recipient_email=principal.email,
+                recipient_phone=principal.phone_e164,
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning("claim_notification_dispatch_failed", claim_id=str(claim.id))
+
         return await self.get_claim_detail(principal, claim.id)
 
     async def create_evidence_upload_url(

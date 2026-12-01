@@ -20,7 +20,7 @@ export default defineConfig({
           vendor: ["react", "react-dom", "react-router-dom"],
           query: ["@tanstack/react-query"],
           supabase: ["@supabase/supabase-js"],
-          motion: ["motion"],
+          maplibre: ["maplibre-gl"],
         },
       },
     },

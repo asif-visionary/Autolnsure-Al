@@ -23,9 +23,9 @@ export function AuthLayout({
           <span className="text-xl font-bold tracking-tight">AutoInsure AI</span>
         </div>
         <div className="space-y-6">
-          <h2 className="text-3xl font-bold leading-tight">
+          <p className="text-3xl font-bold leading-tight">
             Transparent automobile insurance protection, verified from day one.
-          </h2>
+          </p>
           <ul className="space-y-3 text-sm text-primary-foreground/90">
             <li>• End-to-end encrypted authentication & TOTP multi-factor security</li>
             <li>• Strict policyholder ownership verification before linking policies</li>

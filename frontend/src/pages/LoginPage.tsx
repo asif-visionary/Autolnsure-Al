@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { AuthLayout } from "@/components/AuthLayout";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/security/TurnstileWidget";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,8 +17,11 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/contexts/AuthContext";
 import { env, isSupabaseConfigured } from "@/lib/env";
-import { getSupabaseClient } from "@/lib/supabase";
+import { getRoleDashboardPath, normalizeRole } from "@/lib/roles";
+import { getSupabaseClient, signInWithGoogle } from "@/lib/supabase";
 import { loginSchema } from "@/lib/validators";
+import { signInWithGithub } from "@/services/githubAuth";
+import { isTurnstileEnabled } from "@/services/security/turnstileService";
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
@@ -36,6 +43,9 @@ export function LoginPage() {
     return null;
   });
   const [oauthLoading, setOauthLoading] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
+  const turnstileRequired = isTurnstileEnabled();
 
   const {
     register,
@@ -51,12 +61,18 @@ export function LoginPage() {
       setErrorMessage("Authentication service is not configured in this environment.");
       return;
     }
+    if (turnstileRequired && !captchaToken) {
+      setErrorMessage("Please complete the security verification before signing in.");
+      return;
+    }
     setErrorMessage(null);
 
     const { data, error } = await supabase.auth.signInWithPassword({
       email: values.email,
       password: values.password,
+      options: captchaToken ? { captchaToken } : undefined,
     });
+    turnstileRef.current?.reset();
 
     if (error) {
       if (error.message.toLowerCase().includes("email not confirmed")) {
@@ -78,7 +94,12 @@ export function LoginPage() {
       setErrorMessage("Signed in, but failed to sync your profile. Please retry.");
       return;
     }
-    navigate(ctx.onboarding_completed ? "/dashboard" : "/onboarding");
+    const role = normalizeRole(ctx.role);
+    if (role !== "customer") {
+      navigate(getRoleDashboardPath(role), { replace: true });
+      return;
+    }
+    navigate(ctx.onboarding_completed ? "/customer/dashboard" : "/onboarding", { replace: true });
   };
 
   const handleOAuth = async (provider: "google" | "github" | "azure") => {
@@ -86,19 +107,31 @@ export function LoginPage() {
       setErrorMessage("Authentication service is not configured.");
       return;
     }
+    if (oauthLoading || isSubmitting) return;
     setErrorMessage(null);
     setOauthLoading(provider);
 
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: `${env.appUrl}/auth/callback`,
-        scopes: provider === "azure" ? "email profile openid" : undefined,
-      },
-    });
+    const { error } =
+      provider === "google"
+        ? await signInWithGoogle()
+        : provider === "github"
+          ? await signInWithGithub()
+          : await supabase.auth.signInWithOAuth({
+              provider,
+              options: {
+                redirectTo: `${env.appUrl}/auth/callback`,
+                scopes: provider === "azure" ? "email profile openid" : undefined,
+              },
+            });
     if (error) {
       setOauthLoading(null);
-      setErrorMessage("Sign-in with this provider is currently unavailable. Please try again.");
+      setErrorMessage(
+        provider === "google"
+          ? "Unable to start Google sign-in right now. Please try again."
+          : provider === "github"
+            ? "Unable to start GitHub sign-in right now. Please try again."
+            : "Sign-in with this provider is currently unavailable. Please try again."
+      );
     }
   };
 
@@ -148,22 +181,57 @@ export function LoginPage() {
               <Button
                 type="button"
                 variant="outline"
+                className="w-full gap-2.5"
                 isLoading={oauthLoading === "google"}
-                disabled={!configured || Boolean(oauthLoading)}
+                disabled={!configured || Boolean(oauthLoading) || isSubmitting}
                 onClick={() => handleOAuth("google")}
               >
-                Continue with Google
+                <svg
+                  className="h-4 w-4 shrink-0"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                  />
+                </svg>
+                <span>
+                  {oauthLoading === "google" ? "Redirecting to Google..." : "Continue with Google"}
+                </span>
               </Button>
             )}
             {env.enableGitHubOAuth && (
               <Button
                 type="button"
                 variant="outline"
+                className="w-full gap-2.5"
                 isLoading={oauthLoading === "github"}
-                disabled={!configured || Boolean(oauthLoading)}
+                disabled={!configured || Boolean(oauthLoading) || isSubmitting}
                 onClick={() => handleOAuth("github")}
               >
-                Continue with GitHub
+                <svg
+                  className="h-4 w-4 shrink-0 fill-current"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12Z" />
+                </svg>
+                <span>
+                  {oauthLoading === "github" ? "Redirecting to GitHub..." : "Continue with GitHub"}
+                </span>
               </Button>
             )}
             {env.enableMicrosoftOAuth && (
@@ -226,7 +294,7 @@ export function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
+                  className="absolute right-0.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -237,6 +305,8 @@ export function LoginPage() {
                 </p>
               )}
             </div>
+
+            <TurnstileWidget action="login" ref={turnstileRef} onTokenChange={setCaptchaToken} />
 
             <Button type="submit" className="w-full" isLoading={isSubmitting}>
               Sign in

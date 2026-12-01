@@ -118,6 +118,19 @@
 
 | Task ID | Feature | Priority | Dependencies | Acceptance Criteria | Testing Requirements | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `T10-01` | Full regression, compound-failure chaos tests & edge-case coverage verification | P0 | Phases 1–9 | All `Critical`/`High` edge cases in `docs/edge-cases.md` automated & passing | Pytest + Playwright + Chaos scripts | `Pending` |
-| `T10-02` | Observability (Sentry PII scrubbing, Prometheus/Grafana alerts) & Backup/Restore drill | P0 | `T10-01` | PITR restore verified; Sentry events verified free of PII/tokens | Staging DR drill + log audit | `Pending` |
-| `T10-03` | External production readiness gate (Supabase Pro, Razorpay Live KYC, DLT SMS, Partner APIs) | P0 | `T10-02` | All external accounts verified in live/sandbox per stakeholder sign-off; go-live checklist signed | Security & Stakeholder Sign-off | `Pending` |
+| `T10-01` | Full regression, edge-case matrix, Brevo, MapLibre & Turnstile verification | P0 | Phases 1–9 | All backend (`ruff`, `mypy`, `pytest`) and frontend (`tsc`, `vitest`, `vite build`) gates pass | Pytest + Vitest + `docs/release/test-results.md` | `Done` |
+| `T10-02` | Observability, Backup/Restore runbooks & CI/CD release documentation | P0 | `T10-01` | `docs/release/*` runbooks created; **Live Sentry DSN & isolated PITR restore drill pending** | Runbook audit + staging DR drill | `In Progress` |
+| `T10-03` | External production readiness gate (Supabase Pro, Razorpay Live KYC, DLT SMS, Turnstile Dashboard, Partner APIs) | P0 | `T10-02` | All external accounts verified in live/sandbox per stakeholder sign-off; go-live checklist signed | Security & Stakeholder Sign-off | `Pending` |
+
+### Phase 10 Release Readiness Checklist
+- [x] Existing customer authentication & idempotent `session-sync` verified
+- [x] Google & GitHub OAuth frontend/callback flows implemented & unit tested
+- [x] Customer authorization & cross-customer `404` isolation tests pass
+- [x] Alembic migrations (`0001`–`0015`) with `auth.uid()` RLS applied to PostgreSQL
+- [x] Claim submission, duplicate idempotency, document validation & OCR fallback pass
+- [x] Razorpay signature verification, webhook replay protection & audit tests pass
+- [x] AI customer-data isolation, prompt-injection & fallback tests pass
+- [x] Frontend TypeScript, Vitest & Vite production build pass
+- [x] Rollback, backup/recovery, monitoring, incident & support runbooks documented (`docs/release/`)
+- [ ] Live isolated database backup restoration drill executed
+- [ ] Live Supabase Dashboard Turnstile CAPTCHA, Razorpay Live KYC, India DLT SMS, WhatsApp Business & Sentry DSN wired in production

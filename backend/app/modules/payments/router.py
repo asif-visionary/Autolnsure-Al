@@ -66,6 +66,11 @@ async def list_premium_obligations(
     response_model=PaymentOrderResponse,
     status_code=status.HTTP_201_CREATED,
 )
+@router.post(
+    "/payments/razorpay/orders",
+    response_model=PaymentOrderResponse,
+    status_code=status.HTTP_201_CREATED,
+)
 async def create_payment_order(
     payload: CreatePaymentOrderRequest,
     idempotency_key: str = Header(..., alias="Idempotency-Key"),
@@ -88,6 +93,7 @@ async def get_payment_order(
 
 
 @router.post("/customer/payments/verify", response_model=PaymentVerifyResponse)
+@router.post("/payments/razorpay/verify", response_model=PaymentVerifyResponse)
 async def verify_payment(
     payload: VerifyPaymentRequest,
     principal: CurrentPrincipal = Depends(require_roles("customer")),

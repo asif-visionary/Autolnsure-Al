@@ -9,28 +9,19 @@ import {
 } from "@/components/services/RoadsideComponents";
 import { ServiceEmptyState, ServiceErrorState } from "@/components/services/ServiceShared";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { LoadingSkeleton } from "@/components/ui/StateBlocks";
+import { useAuth } from "@/contexts/AuthContext";
 import { apiRequest } from "@/lib/api";
+import { fetchCustomerPolicies, fetchCustomerVehicles } from "@/lib/insurance-api";
 import type {
   EmergencyContactsResponse,
   RoadsideRequestItem,
   RoadsideServicesResponse,
 } from "@/types/services";
 
-interface VehicleOption {
-  id: string;
-  registration_number: string;
-  make: string;
-  model: string;
-}
-
-interface PolicyOption {
-  id: string;
-  vehicle_id: string;
-  policy_number_masked: string | null;
-  insurer_name: string;
-}
-
 export function RoadsidePage() {
+  const { authContext, session } = useAuth();
+  const userScope = authContext?.user_id || session?.user?.id || "anonymous";
   const queryClient = useQueryClient();
   const [selectedType, setSelectedType] = useState<"towing" | "battery" | "minor_repair">("towing");
   const [banner, setBanner] = useState<string | null>(null);
@@ -46,13 +37,15 @@ export function RoadsidePage() {
   });
 
   const vehiclesQuery = useQuery({
-    queryKey: ["vehicles-list"],
-    queryFn: () => apiRequest<VehicleOption[]>("/customer/vehicles"),
+    queryKey: ["roadside-vehicles", userScope],
+    queryFn: () => fetchCustomerVehicles(),
+    enabled: Boolean(session),
   });
 
   const policiesQuery = useQuery({
-    queryKey: ["policies-list"],
-    queryFn: () => apiRequest<PolicyOption[]>("/customer/policies"),
+    queryKey: ["roadside-policies", userScope],
+    queryFn: () => fetchCustomerPolicies(),
+    enabled: Boolean(session),
   });
 
   const requestsQuery = useQuery({
@@ -89,14 +82,16 @@ export function RoadsidePage() {
 
   const vehicleOptions = (vehiclesQuery.data ?? []).map((v) => ({
     id: v.id,
-    label: `${v.make} ${v.model} (${v.registration_number})`,
+    label: `${v.make} ${v.model} (${v.display_registration_number || v.registration_number})`,
   }));
 
   const policyOptions = (policiesQuery.data ?? []).map((p) => ({
     id: p.id,
     vehicle_id: p.vehicle_id,
-    label: `${p.insurer_name} (${p.policy_number_masked || p.id.slice(0, 8)})`,
+    label: `${p.insurer_name} (${p.masked_policy_number || p.id.slice(0, 8)})`,
   }));
+
+  const isFormDataLoading = vehiclesQuery.isLoading || policiesQuery.isLoading;
 
   return (
     <AppShell title="Roadside Assistance & Emergency">
@@ -141,13 +136,46 @@ export function RoadsidePage() {
           ))}
         </div>
 
-        <AssistanceRequestForm
-          vehicles={vehicleOptions}
-          policies={policyOptions}
-          assistanceType={selectedType}
-          isSubmitting={createMutation.isPending}
-          onSubmit={(payload) => createMutation.mutate(payload)}
-        />
+        {policiesQuery.isError ? (
+          <ServiceErrorState
+            title="Could not load your policies"
+            message={
+              (policiesQuery.error as Error)?.message ||
+              "Unable to retrieve your policies. Please refresh and try again."
+            }
+          />
+        ) : null}
+
+        {vehiclesQuery.isError ? (
+          <ServiceErrorState
+            title="Could not load your vehicles"
+            message={
+              (vehiclesQuery.error as Error)?.message ||
+              "Unable to retrieve your vehicles. Please refresh and try again."
+            }
+          />
+        ) : null}
+
+        {isFormDataLoading ? (
+          <LoadingSkeleton className="h-40" />
+        ) : (
+          <>
+            {!policiesQuery.isError && policyOptions.length === 0 ? (
+              <ServiceEmptyState
+                title="No policies linked yet"
+                description="You can still request roadside assistance for a vehicle, or link a policy first for policy-backed coverage."
+              />
+            ) : null}
+
+            <AssistanceRequestForm
+              vehicles={vehicleOptions}
+              policies={policyOptions}
+              assistanceType={selectedType}
+              isSubmitting={createMutation.isPending}
+              onSubmit={(payload) => createMutation.mutate(payload)}
+            />
+          </>
+        )}
 
         <div className="space-y-3">
           <h2 className="text-sm font-semibold">Your Assistance Requests</h2>

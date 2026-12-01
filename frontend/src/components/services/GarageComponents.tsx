@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { MapPin, Phone, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -5,6 +6,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import type { RouteLookupResponse } from "@/types/location";
 import type { GarageSummary } from "@/types/services";
+
+const LazyMapLibreMap = lazy(() =>
+  import("@/components/maps/MapLibreMap").then((m) => ({ default: m.MapLibreMap }))
+);
 
 export function NetworkVerificationBadge({
   garage,
@@ -189,16 +194,38 @@ export function GarageMap({
             No garages with verified coordinates match the current filter.
           </p>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {withCoords.map((g) => (
-              <div key={g.id} className="rounded border bg-muted/30 p-2 text-xs">
-                <p className="font-semibold">{g.name}</p>
-                <p className="text-muted-foreground">
-                  Lat {g.latitude?.toFixed(4)}, Lon {g.longitude?.toFixed(4)}
-                  {g.distance_km !== null ? ` · ${g.distance_km} km` : ""}
-                </p>
-              </div>
-            ))}
+          <div className="space-y-3">
+            {mapAvailable ? (
+              <Suspense
+                fallback={
+                  <div className="flex h-72 items-center justify-center rounded-lg border bg-muted/20 text-xs text-muted-foreground">
+                    Initializing MapLibre view...
+                  </div>
+                }
+              >
+                <LazyMapLibreMap
+                  markers={withCoords.map((g) => ({
+                    id: g.id,
+                    label: g.name,
+                    description: `${g.city}${g.distance_km !== null ? ` · ${g.distance_km} km` : ""}`,
+                    latitude: g.latitude as number,
+                    longitude: g.longitude as number,
+                  }))}
+                  routeCoordinates={selectedRoute?.geometry.coordinates}
+                />
+              </Suspense>
+            ) : null}
+            <div className="grid gap-2 sm:grid-cols-2">
+              {withCoords.map((g) => (
+                <div key={g.id} className="rounded border bg-muted/30 p-2 text-xs">
+                  <p className="font-semibold">{g.name}</p>
+                  <p className="text-muted-foreground">
+                    Lat {g.latitude?.toFixed(4)}, Lon {g.longitude?.toFixed(4)}
+                    {g.distance_km !== null ? ` · ${g.distance_km} km` : ""}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         )}
         {attribution ? (

@@ -31,13 +31,16 @@ def test_build_database_url_handles_special_characters_safely(monkeypatch: pytes
     try:
         url = build_database_url(async_mode=True)
         assert isinstance(url, URL)
-        assert url.drivername == "postgresql+psycopg"
+        assert url.drivername == "postgresql+asyncpg"
+        sync_url = build_database_url(async_mode=False)
+        assert isinstance(sync_url, URL)
+        assert sync_url.drivername == "postgresql+psycopg"
         assert url.username == "postgres.nbrrvlrplwjzhbhgnaip"
         assert url.password == "p@ss#word:with/special?chars"  # noqa: S105
         assert url.host == "aws-0-ap-northeast-1.pooler.supabase.com"
         assert url.port == 5432
         assert url.database == "postgres"
-        assert url.query["sslmode"] == "require"
+        assert sync_url.query["sslmode"] == "require"
     finally:
         monkeypatch.setenv("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
         get_settings.cache_clear()
