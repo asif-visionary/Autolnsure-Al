@@ -87,3 +87,18 @@
 2. Provision Supabase project (Auth, OAuth, custom SMTP, private `customer-avatars` & `customer-documents` buckets, DLT SMS) and start PostgreSQL (`infra/docker-compose.yml` or staging DB) to run `TEST_DATABASE_URL=... pytest tests/test_rls_policies.py -v` with 0 skips.
 3. Install Playwright Chromium (`npx playwright install chromium`) in CI/staging and execute live browser E2E suites across Phases 1–4 (`auth-onboarding.spec.ts`, `dashboard-and-profile.spec.ts`, `vehicles-and-policies.spec.ts`, `claims.spec.ts`).
 4. Contract authorized insurer/aggregator APIs if live quotes/issuance/claims registration are needed in production (`insurance_provider_mode` stays `"unavailable"` by default).
+
+---
+
+## 7. Phase 10 Release Hardening, Zod Remediation & CI/CD Fixes (2026-12-01)
+- **Zod Vulnerability Remediation (`GHSA-mrhx-c7xc-m3w5` / CWE-770, High):**
+  - Upgraded `zod` from `3.25.76` (`^3.24.1`) to `^4.6.7` (`4.6.7`) and `@hookform/resolvers` from `^3.9.1` to `^5.9.2` (`5.9.2`) in `frontend/package.json` and `frontend/package-lock.json`.
+  - Updated `z.literal(true, { errorMap: ... })` -> `z.literal(true, { message: ... })` in `frontend/src/lib/validators.ts` and `useForm<z.input<typeof vehicleCreateSchema>, unknown, VehicleFormValues>` in `frontend/src/pages/VehiclesPage.tsx`.
+  - Verified `npm audit --omit=dev --audit-level=high` (`0` vulnerabilities), `npx tsc --noEmit` (`0` errors), `npx vitest run` (`23` files, `86 passed`), and `npm run build` (`8.50s`).
+  - Upgraded `vitest` from `2.1.9` (`^2.1.8`) to `^4.1.12` (`4.1.12`) in `frontend/package.json` / `frontend/package-lock.json` (with constructor mock fix in `frontend/src/test/maplibre-map.test.tsx`), resolving all `6` dev-only advisories (`vitest`, `@vitest/mocker`, `tinypool`, `vite@5.4.21`, `vite-node`, `esbuild@0.21.5`) without a Vitest 5 major upgrade; `npm audit` now reports `0` vulnerabilities across all `341` packages.
+- **SAST & SCA CI/CD Hardening (`.github/workflows/security-sast.yml`):**
+  - Replaced `semgrep scan --config auto` (which failed with `exit code 1` when metrics are off) with explicit rulesets (`p/python`, `p/typescript`, `p/react`, `p/security-audit`, `--metrics=off --error --sarif --output reports/semgrep.sarif`).
+  - Decoupled Bandit (`bandit -r backend/app api -f json -o reports/bandit.json`), Ruff/Mypy, and `pip-audit` (`-r requirements.txt` and `./backend` without `|| true`) using `if: ${{ !cancelled() }}` so downstream scanners still execute and upload reports even if an earlier scanner fails, while preserving mandatory failure gates.
+  - Upgraded `github/codeql-action/*` from `@v3` to `@v4` and tightened frontend production SCA gate to `--audit-level=high`.
+- **Vercel Deployment Configuration (`vercel.json`):**
+  - Confirmed `buildCommand: "cd frontend && npm ci && npm run build"`, `outputDirectory: "frontend/dist"`, `api/index.py` Python 3.12 entrypoint, and `/api/(.*)` + SPA rewrites; Vercel Dashboard Root Directory must be `.` (empty / repository root). Remote CI and live Vercel deployment verification remain pending push and dashboard confirmation.

@@ -29,23 +29,59 @@ jobs:
           python -m pip install -e "./backend[dev]"
 
       - name: Run Semgrep SAST
+        id: semgrep
         run: |
           mkdir -p reports
-          semgrep scan --config auto --sarif --output reports/semgrep.sarif \
+          semgrep --version
+          semgrep scan \
+            --config p/python \
+            --config p/typescript \
+            --config p/react \
+            --config p/security-audit \
+            --metrics=off \
+            --error \
+            --sarif \
+            --output reports/semgrep.sarif \
             --exclude ".venv" --exclude "node_modules" --exclude "dist" \
             backend/app frontend/src api
 
-      - name: Run Bandit Python SAST (High/Medium confidence)
-        run: bandit -r backend/app -ll -f json -o reports/bandit.json
+      - name: Run Bandit Python SAST
+        id: bandit
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p reports
+          bandit --version
+          bandit -r backend/app api -f json -o reports/bandit.json
 
       - name: Run Ruff Security Rules & Mypy
+        id: ruff_mypy
+        if: ${{ !cancelled() }}
         working-directory: backend
         run: |
           ruff check --select S app
           mypy app
 
       - name: Run Python Dependency Audit
-        run: pip-audit -r backend/requirements.txt || true
+        id: pip_audit
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p reports
+          pip-audit -r requirements.txt -f json -o reports/pip-audit-root.json
+          pip-audit ./backend -f json -o reports/pip-audit-backend.json
+
+      - name: Summarize SAST Reports
+        if: always()
+        run: |
+          mkdir -p reports
+          ls -la reports/ || true
+          for f in reports/semgrep.sarif reports/bandit.json reports/pip-audit-root.json reports/pip-audit-backend.json; do
+            if [ -f "$f" ]; then
+              echo "FOUND: $f ($(wc -c < "$f") bytes)" >> reports/summary.txt
+            else
+              echo "MISSING: $f" >> reports/summary.txt
+            fi
+          done
+          cat reports/summary.txt
 
       - name: Upload SAST artifacts
         if: always()
@@ -53,6 +89,7 @@ jobs:
         with:
           name: python-sast-reports
           path: reports/
+          if-no-files-found: warn
 
   gitleaks-secret-scan:
     runs-on: ubuntu-latest
@@ -78,15 +115,15 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
 
       - name: Autobuild
-        uses: github/codeql-action/autobuild@v3
+        uses: github/codeql-action/autobuild@v4
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
 
   frontend-sca-and-quality:
     runs-on: ubuntu-latest
@@ -105,9 +142,28 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Frontend Dependency Audit (Production)
+      - name: Frontend Dependency Audit (Production High/Critical)
         working-directory: frontend
-        run: npm audit --omit=dev --audit-level=critical
+        run: |
+          mkdir -p reports
+          npm audit --omit=dev --audit-level=high
+          npm audit --omit=dev --json > reports/npm-audit-prod.json
+
+      - name: Frontend Dependency Audit (Full Tree High/Critical)
+        working-directory: frontend
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p reports
+          npm audit --audit-level=high
+          npm audit --json > reports/npm-audit-full.json
+
+      - name: Upload Frontend SCA Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-sca-reports
+          path: frontend/reports/
+          if-no-files-found: warn
 
       - name: Frontend TypeScript, Vitest & Build
         working-directory: frontend

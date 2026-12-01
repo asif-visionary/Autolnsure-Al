@@ -39,7 +39,7 @@ export const registerSchema = z
     password: passwordSchema,
     confirmPassword: z.string(),
     acceptTermsAndPrivacy: z.literal(true, {
-      errorMap: () => ({ message: "You must accept the Terms of Service and Privacy Policy." }),
+      message: "You must accept the Terms of Service and Privacy Policy.",
     }),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -232,7 +232,7 @@ export const policyChangeSchema = z.object({
 export const policyCancellationSchema = z.object({
   cancellationReason: z.string().trim().min(10, "Provide at least 10 characters explaining your cancellation reason.").max(1000),
   termsAcknowledged: z.literal(true, {
-    errorMap: () => ({ message: "Please acknowledge that cancellation takes effect only after insurer confirmation." }),
+    message: "Please acknowledge that cancellation takes effect only after insurer confirmation.",
   }),
 });
 

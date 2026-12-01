@@ -59,7 +59,7 @@ export function VehiclesPage() {
     reset,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm<VehicleFormValues>({
+  } = useForm<z.input<typeof vehicleCreateSchema>, unknown, VehicleFormValues>({
     resolver: zodResolver(vehicleCreateSchema),
     defaultValues: {
       registrationNumber: "",

@@ -36,13 +36,23 @@ const mockPopup = {
 
 vi.mock("maplibre-gl", () => {
   return {
-    Map: vi.fn(() => mockMap),
-    NavigationControl: vi.fn(() => ({})),
-    Marker: vi.fn(() => mockMarker),
-    Popup: vi.fn(() => mockPopup),
-    LngLatBounds: vi.fn(() => ({
-      extend: vi.fn(),
-    })),
+    Map: vi.fn(function () {
+      return mockMap;
+    }),
+    NavigationControl: vi.fn(function () {
+      return {};
+    }),
+    Marker: vi.fn(function () {
+      return mockMarker;
+    }),
+    Popup: vi.fn(function () {
+      return mockPopup;
+    }),
+    LngLatBounds: vi.fn(function () {
+      return {
+        extend: vi.fn(),
+      };
+    }),
   };
 });
 
