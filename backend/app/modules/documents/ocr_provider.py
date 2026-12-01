@@ -5,7 +5,6 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-import numpy as np
 from PIL import Image, UnidentifiedImageError
 
 from app.core.config import Settings
@@ -247,6 +246,24 @@ class PaddleOCRProvider:
                 processing_duration_ms=int((time.monotonic() - t0) * 1000),
                 failure_category="ocr_initialization_failed",
                 safe_error_message="PaddleOCR engine could not be initialized.",
+            )
+
+        try:
+            import numpy as np
+        except ImportError:
+            logger.warning("paddleocr_numpy_missing")
+            return OCROutput(
+                provider="paddleocr",
+                model_version="paddleocr-unavailable",
+                language=language,
+                success=False,
+                pages=[],
+                page_count=len(images),
+                mean_confidence=0.0,
+                full_text_redacted="",
+                processing_duration_ms=int((time.monotonic() - t0) * 1000),
+                failure_category="ocr_initialization_failed",
+                safe_error_message="PaddleOCR runtime dependencies are not installed.",
             )
 
         page_results: list[OCRPageResult] = []

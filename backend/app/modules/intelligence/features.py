@@ -2,9 +2,10 @@
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import pandas as pd
+if TYPE_CHECKING:
+    import pandas as pd
 
 FEATURE_SCHEMA_VERSION = "v1"
 
@@ -153,6 +154,8 @@ def build_features_from_claim_records(
     )
 
 
-def features_to_dataframe(features: dict[str, Any]) -> pd.DataFrame:
+def features_to_dataframe(features: dict[str, Any]) -> "pd.DataFrame":
+    import pandas as pd
+
     row = {col: features[col] for col in ALL_MODEL_FEATURES}
     return pd.DataFrame([row])

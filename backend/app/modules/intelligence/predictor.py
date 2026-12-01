@@ -5,9 +5,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import joblib
-import numpy as np
-
 from app.core.config import Settings
 from app.core.logging import get_logger
 from app.modules.intelligence.features import (
@@ -77,6 +74,8 @@ class ClaimPredictionService:
         if path is None:
             return {"available": False, "reason": "No deployed claim prediction model artifact found."}
         try:
+            import joblib
+
             bundle = joblib.load(path)
             return {
                 "available": True,
@@ -109,6 +108,8 @@ class ClaimPredictionService:
             return self._unavailable("No validated claim prediction model is currently deployed.")
 
         try:
+            import joblib
+
             bundle = joblib.load(bundle_path)
             pipe = bundle["pipeline"]
             model_name = str(bundle.get("model_name", "claim_amount_predictor"))
@@ -171,6 +172,7 @@ class ClaimPredictionService:
     ) -> tuple[list[FeatureContribution], str, str]:
         """Compute SHAP feature attributions aggregated to original features; fall back safely if SHAP fails."""
         try:
+            import numpy as np
             import shap
 
             prep = pipe.named_steps["prep"]

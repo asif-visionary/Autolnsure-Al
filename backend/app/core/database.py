@@ -95,7 +95,7 @@ def get_engine() -> AsyncEngine:
             engine_kwargs["pool_timeout"] = 30
         if is_asyncpg:
             settings = get_settings()
-            connect_args: dict[str, Any] = {"statement_cache_size": 0}
+            connect_args: dict[str, Any] = {"statement_cache_size": 0, "timeout": 10}
             if settings.db_sslmode != "disable":
                 connect_args["ssl"] = settings.db_sslmode or "require"
             engine_kwargs["connect_args"] = connect_args

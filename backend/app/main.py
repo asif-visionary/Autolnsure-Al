@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from typing import Any, cast
 from uuid import uuid4
 
+import structlog
 from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,10 +21,11 @@ from app.core.database import get_engine, verify_database_connectivity
 from app.core.exceptions import (
     AppError,
     app_error_handler,
+    build_error_payload,
     http_exception_handler,
     validation_exception_handler,
 )
-from app.core.logging import configure_logging
+from app.core.logging import configure_logging, get_logger
 from app.modules.assistant.router import router as assistant_router
 from app.modules.claims.router import router as claims_router
 from app.modules.customers.router import router as customers_router
@@ -47,6 +49,15 @@ from app.modules.vehicles.router import router as vehicles_router
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
+    settings = get_settings()
+    get_logger(__name__).info(
+        "app_startup",
+        app_env=settings.app_env,
+        insuremate_provider=settings.insuremate_provider,
+        payment_gateway_mode=settings.payment_gateway_mode,
+        avatar_storage_backend=settings.avatar_storage_backend,
+        document_storage_backend=settings.document_storage_backend,
+    )
     yield
     await close_shared_location_http_client()
     try:
@@ -79,16 +90,35 @@ def create_app() -> FastAPI:
     ) -> Response:
         request_id = request.headers.get("X-Request-ID") or f"req_{uuid4().hex[:16]}"
         request.state.request_id = request_id
-        response: Response = await call_next(request)
+        structlog.contextvars.clear_contextvars()
+        structlog.contextvars.bind_contextvars(request_id=request_id, path=request.url.path)
+        try:
+            response: Response = await call_next(request)
+        finally:
+            structlog.contextvars.clear_contextvars()
         response.headers["X-Request-ID"] = request_id
         if request.url.path.startswith("/api/v1/"):
             response.headers["Cache-Control"] = "no-store, private"
             response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", "unknown")
+        get_logger(__name__).error(
+            "unhandled_server_exception",
+            request_id=request_id,
+            path=request.url.path,
+            err_type=type(exc).__name__,
+        )
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content=build_error_payload("INTERNAL_ERROR", "An unexpected error occurred.", request_id),
+        )
+
     app.add_exception_handler(AppError, cast(Any, app_error_handler))
     app.add_exception_handler(HTTPException, cast(Any, http_exception_handler))
     app.add_exception_handler(RequestValidationError, cast(Any, validation_exception_handler))
+    app.add_exception_handler(Exception, unhandled_exception_handler)
 
     @app.get("/api/v1/health/live", tags=["Health"])
     async def health_live() -> dict[str, str]:
