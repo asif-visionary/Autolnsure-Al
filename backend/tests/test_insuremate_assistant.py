@@ -106,6 +106,7 @@ def _install_mock_ollama(
     used_source_ids: list[str] | None = None,
     fail_chat: bool = False,
 ) -> None:
+    monkeypatch.setenv("INSUREMATE_PROVIDER", "ollama")
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if path.endswith("/api/tags"):

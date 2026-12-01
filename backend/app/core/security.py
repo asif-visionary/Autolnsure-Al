@@ -2,7 +2,7 @@
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from typing import Any
 from uuid import UUID
@@ -117,6 +117,7 @@ def decode_and_verify_supabase_jwt(token: str) -> AuthenticatedClaims:
             algorithms=ALLOWED_JWT_ALGORITHMS,
             audience=settings.supabase_jwt_audience,
             issuer=settings.effective_jwt_issuer,
+            leeway=timedelta(seconds=30),
             options={
                 "require": ["sub", "exp", "aud", "iss"],
                 "verify_signature": True,

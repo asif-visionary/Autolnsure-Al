@@ -90,7 +90,35 @@ function ProtectedRoute({
   children: React.ReactNode;
   allowedRoles?: AppRole[];
 }) {
-  const { session, authContext, isLoading, aalRequired } = useAuth();
+  const { session, authContext, isLoading, aalRequired, syncError, refreshAuth, signOut } =
+    useAuth();
+  if (session && !authContext && syncError) {
+    return (
+      <main
+        role="alert"
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-center text-foreground"
+      >
+        <h1 className="text-xl font-bold">Profile Synchronization Needed</h1>
+        <p className="max-w-md text-sm text-muted-foreground">{syncError}</p>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => void refreshAuth()}
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            Retry Profile Sync
+          </button>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="rounded-md border px-4 py-2 text-sm font-medium"
+          >
+            Sign Out
+          </button>
+        </div>
+      </main>
+    );
+  }
   if (isLoading || (session && !authContext)) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">

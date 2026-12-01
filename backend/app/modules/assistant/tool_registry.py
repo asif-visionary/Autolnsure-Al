@@ -138,7 +138,8 @@ async def execute_allowed_tool(
         return ToolExecutionResult(tool_name=tool_name, data={"claims": clm_items}, sources=clm_sources)
 
     if tool_name == "get_my_claim_documents":
-        assert isinstance(parsed_args, ClaimIdToolArgs)
+        if not isinstance(parsed_args, ClaimIdToolArgs):
+            raise ValueError("Invalid tool arguments for get_my_claim_documents")
         doc_stmt = (
             select(Document)
             .where(Document.customer_id == customer_id, Document.deleted_at.is_(None))

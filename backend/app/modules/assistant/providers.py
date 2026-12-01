@@ -240,6 +240,18 @@ class OllamaProvider(LLMProvider):
 def build_llm_provider(settings: Settings) -> LLMProvider:
     if not settings.insuremate_enabled or settings.insuremate_provider == "unavailable":
         return UnavailableLLMProvider("InsureMate AI is currently disabled by configuration.")
+    if settings.insuremate_provider == "gemini":
+        if not settings.gemini_api_key.strip():
+            return UnavailableLLMProvider("Gemini API key is not configured on the backend.")
+        from app.services.ai.gemini_service import GeminiProvider
+
+        return GeminiProvider(
+            api_key=settings.gemini_api_key,
+            model_name=settings.gemini_model,
+            timeout_seconds=settings.insuremate_request_timeout_seconds,
+            max_output_tokens=settings.gemini_max_output_tokens,
+            max_retries=settings.gemini_max_retries,
+        )
     return OllamaProvider(
         base_url=settings.ollama_base_url,
         chat_model=settings.ollama_chat_model,

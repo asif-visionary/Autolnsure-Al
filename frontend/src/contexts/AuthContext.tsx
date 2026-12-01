@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiRequest, ApiClientError, registerUnauthorizedHandler } from "@/lib/api";
@@ -51,6 +51,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [aalRequired, setAalRequired] = useState(false);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const inFlightSyncRef = useRef<{ token: string; promise: Promise<AuthContextData | null> } | null>(
+    null
+  );
 
   const clearClientCaches = useCallback(() => {
     setSession(null);
@@ -80,29 +83,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       accessToken?: string,
       extra?: Record<string, string | undefined>
     ): Promise<AuthContextData | null> => {
-      try {
-        setSyncError(null);
-        const body = extra ? JSON.stringify(extra) : undefined;
-        const data = await apiRequest<AuthContextData>(
-          "/auth/session-sync",
-          { method: "POST", body },
-          accessToken
-        );
-        setAuthContext(data);
-        return data;
-      } catch (err) {
-        if (err instanceof ApiClientError) {
-          if (err.code === "SESSION_REVOKED" || err.code === "TOKEN_EXPIRED") {
-            await supabase.auth.signOut({ scope: "local" });
-            clearClientCaches();
-            return null;
-          }
-          setSyncError(err.message);
-        } else {
-          setSyncError("Unable to synchronize your session with AutoInsure AI.");
-        }
-        return null;
+      const tokenKey = accessToken || "";
+      if (tokenKey && inFlightSyncRef.current?.token === tokenKey) {
+        return inFlightSyncRef.current.promise;
       }
+
+      const runSync = async (): Promise<AuthContextData | null> => {
+        try {
+          setSyncError(null);
+          const body = extra ? JSON.stringify(extra) : undefined;
+          const data = await apiRequest<AuthContextData>(
+            "/auth/session-sync",
+            { method: "POST", body },
+            accessToken
+          );
+          setAuthContext(data);
+          return data;
+        } catch (err) {
+          if (err instanceof ApiClientError) {
+            if (err.code === "SESSION_REVOKED" || err.code === "TOKEN_EXPIRED") {
+              await supabase.auth.signOut({ scope: "local" });
+              clearClientCaches();
+              return null;
+            }
+            setSyncError(err.message);
+          } else {
+            setSyncError("Unable to synchronize your session with AutoInsure AI.");
+          }
+          return null;
+        } finally {
+          if (inFlightSyncRef.current?.token === tokenKey) {
+            inFlightSyncRef.current = null;
+          }
+        }
+      };
+
+      const promise = runSync();
+      if (tokenKey) {
+        inFlightSyncRef.current = { token: tokenKey, promise };
+      }
+      return promise;
     },
     [clearClientCaches, supabase]
   );

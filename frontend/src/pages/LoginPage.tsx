@@ -28,7 +28,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { syncBackendSession } = useAuth();
+  const { syncBackendSession, syncError } = useAuth();
   const supabase = getSupabaseClient();
   const configured = isSupabaseConfigured();
 
@@ -91,7 +91,9 @@ export function LoginPage() {
 
     const ctx = await syncBackendSession(data.session?.access_token, { provider: "email" });
     if (!ctx) {
-      setErrorMessage("Signed in, but failed to sync your profile. Please retry.");
+      setErrorMessage(
+        syncError || "Signed in, but failed to sync your profile. Please retry."
+      );
       return;
     }
     const role = normalizeRole(ctx.role);

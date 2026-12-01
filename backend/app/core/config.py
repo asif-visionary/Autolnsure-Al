@@ -103,12 +103,16 @@ class Settings(BaseSettings):
     roadside_webhook_secret: str = ""
     repair_webhook_secret: str = ""
 
-    # Phase 8: InsureMate AI Assistant (Ollama + Gemma 3 4B)
+    # Phase 8: InsureMate AI Assistant (Ollama + Gemma 3 4B / Google Gemini)
     insuremate_enabled: bool = True
-    insuremate_provider: Literal["ollama", "unavailable"] = "ollama"
+    insuremate_provider: Literal["ollama", "gemini", "unavailable"] = "ollama"
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_chat_model: str = "gemma3:4b"
     ollama_embedding_model: str = "embeddinggemma"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_max_output_tokens: int = 700
+    gemini_max_retries: int = 2
     insuremate_request_timeout_seconds: int = 45
     insuremate_max_tool_calls: int = 2
     insuremate_max_message_length: int = 4000

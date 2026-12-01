@@ -1,8 +1,8 @@
 # Project Memory — AutoInsure AI
 
 **Last Updated:** 2026-12-01  
-**Current Project Stage:** Phases 0–9 Complete + Public Website, 10 Comprehensive Car & Bike Insurance Guides, 5-Role Navigation & RBAC, Staff/Fraud (`IsolationForest`)/Reserve Estimation Backend, Lighthouse Optimization, **Health Insurance Management Module** (`20261201_0014`), **Life Insurance Management Module** (`20261201_0015`), **Brevo Transactional Notifications**, **MapLibre GL JS + OpenFreeMap**, and **Cloudflare Turnstile Security Integration** Implemented — Live DLT SMS templates, live WhatsApp Business sender activation, live Ollama daemon, live Razorpay KYC, live ClamAV, and Supabase Dashboard Turnstile CAPTCHA toggle pending before production  
-**Current Architecture Version:** v2.0.3  
+**Current Project Stage:** Phases 0–9 Complete + Public Website, 10 Comprehensive Car & Bike Insurance Guides, 5-Role Navigation & RBAC, Staff/Fraud (`IsolationForest`)/Reserve Estimation Backend, Lighthouse Optimization, **Health Insurance Management Module** (`20261201_0014`), **Life Insurance Management Module** (`20261201_0015`), **Brevo Transactional Notifications**, **MapLibre GL JS + OpenFreeMap**, **Cloudflare Turnstile Security Integration**, and **Google Gemini (`gemini-2.5-flash` via `google-genai`) + Ollama Dual-Provider InsureMate AI** Implemented — Live DLT SMS templates, live WhatsApp Business sender activation, live Razorpay KYC, live ClamAV, and Supabase Dashboard Turnstile CAPTCHA toggle pending before production  
+**Current Architecture Version:** v2.0.4  
 
 ---
 

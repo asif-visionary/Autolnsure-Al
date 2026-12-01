@@ -377,7 +377,8 @@ class LifeInsuranceService:
             product = await self.db.scalar(
                 select(LifeInsuranceProduct).where(LifeInsuranceProduct.product_category == "term_life")
             )
-            assert product is not None
+            if product is None:
+                raise AppError("LIFE_PRODUCT_NOT_FOUND", "Default term life product not found.", status.HTTP_404_NOT_FOUND)
 
         if payload.age < product.min_entry_age or payload.age > product.max_entry_age:
             raise AppError("AGE_NOT_ELIGIBLE", "Applicant age is outside product entry age bounds.", status.HTTP_422_UNPROCESSABLE_CONTENT)

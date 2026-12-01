@@ -4,10 +4,11 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import status
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError
+from app.core.logging import get_logger
 from app.core.security import VALID_ROLES, AuthenticatedClaims, CurrentPrincipal
 from app.modules.identity.models import CustomerProfile, UserRole
 from app.modules.identity.repository import IdentityRepository
@@ -20,6 +21,8 @@ from app.modules.identity.schemas import (
     LogoutAllResponse,
     SessionSyncRequest,
 )
+
+logger = get_logger(__name__)
 
 
 class IdentityService:
@@ -76,8 +79,14 @@ class IdentityService:
                     status_code=status.HTTP_403_FORBIDDEN,
                 )
 
+        logger.info(
+            "auth.session_sync_started",
+            user_id=str(claims.user_id),
+            provider=payload.provider if payload else None,
+        )
         profile = await self.repo.get_profile(claims.user_id)
         role_row = await self.repo.get_role(claims.user_id)
+        created_new_profile = profile is None
 
         if profile is None:
             phone_candidate = payload.phone_e164 if payload else None
@@ -195,15 +204,39 @@ class IdentityService:
             user_agent=user_agent,
             safe_metadata={"aal": claims.aal},
         )
-        await self.db.commit()
-        await self.db.refresh(profile)
+        try:
+            await self.db.commit()
+            await self.db.refresh(profile)
+        except SQLAlchemyError as exc:
+            await self.db.rollback()
+            logger.error(
+                "auth.session_sync_db_error",
+                user_id=str(claims.user_id),
+                error_type=type(exc).__name__,
+            )
+            raise AppError(
+                code="PROFILE_SYNC_FAILED",
+                message="Unable to synchronize customer profile right now. Please retry.",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            ) from exc
 
+        logger.info(
+            "auth.session_sync_completed",
+            user_id=str(claims.user_id),
+            created_profile=created_new_profile,
+            onboarding_completed=profile.onboarding_completed_at is not None,
+        )
         return self._build_auth_context(profile, role_row, claims)
 
     async def get_context(self, principal: CurrentPrincipal) -> AuthContextResponse:
         profile = await self.repo.get_profile(principal.user_id)
         role_row = await self.repo.get_role(principal.user_id)
-        assert profile is not None and role_row is not None
+        if profile is None or role_row is None:
+            raise AppError(
+                code="PROFILE_NOT_FOUND",
+                message="Customer profile has not been synchronized yet.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
         return self._build_auth_context(profile, role_row, principal.claims)
 
     async def get_status(self, principal: CurrentPrincipal) -> AuthStatusResponse:
