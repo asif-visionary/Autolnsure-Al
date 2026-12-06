@@ -202,25 +202,24 @@ class MotorClaimMLOrchestrator:
             peer_feature_rows=peer_rows,
             registry_entry=fraud_reg,
         )
-        self.db.add(
-            MotorFraudAssessment(
-                claim_id=bundle.claim_id,
-                processing_job_id=job.id,
-                model_registry_id=fraud_reg.id if fraud_reg else None,
-                score_type=fraud_res.score_type,
-                risk_score=fraud_res.risk_score,
-                risk_category=fraud_res.risk_category,
-                risk_indicators_json=fraud_res.risk_indicators,
-                explanation_metadata_json={
-                    **fraud_res.explanation_metadata,
-                    "error_message": fraud_res.error_message,
-                },
-                execution_status=fraud_res.execution_status,
-                assessment_timestamp=now if fraud_res.execution_status == "COMPLETED" else None,
-                human_review_status="pending",
-                model_version=fraud_res.model_version,
-            )
+        fraud_row = MotorFraudAssessment(
+            claim_id=bundle.claim_id,
+            processing_job_id=job.id,
+            model_registry_id=fraud_reg.id if fraud_reg else None,
+            score_type=fraud_res.score_type,
+            risk_score=fraud_res.risk_score,
+            risk_category=fraud_res.risk_category,
+            risk_indicators_json=fraud_res.risk_indicators,
+            explanation_metadata_json={
+                **fraud_res.explanation_metadata,
+                "error_message": fraud_res.error_message,
+            },
+            execution_status=fraud_res.execution_status,
+            assessment_timestamp=now if fraud_res.execution_status == "COMPLETED" else None,
+            human_review_status="pending",
+            model_version=fraud_res.model_version,
         )
+        self.db.add(fraud_row)
         job.fraud_assessment_status = fraud_res.execution_status
 
         # 3. Reserve Estimation (deterministic business rule)
@@ -278,17 +277,29 @@ class MotorClaimMLOrchestrator:
         if assigned and assigned.staff_user_id:
             self.db.add(
                 StaffNotification(
-                    recipient_user_id=assigned.staff_user_id,
+                    staff_id=assigned.staff_user_id,
                     title=f"ML Assessment {job.job_status.replace('_', ' ').title()}",
-                    message=f"Motor claim ML inference finished with status {job.job_status}. Human review required.",
+                    body=f"Motor claim ML inference finished with status {job.job_status}. Human review required.",
                     category="claim",
-                    entity_type="claim",
-                    entity_id=bundle.claim_id,
+                    severity="info",
+                    related_entity_type="claim",
+                    related_entity_id=bundle.claim_id,
                 )
             )
 
         await self.db.commit()
         await self.db.refresh(job)
+
+        if fraud_res.execution_status == "COMPLETED" and fraud_res.risk_category in ("HIGH", "CRITICAL"):
+            from app.modules.fraud.service import FraudInvestigationService
+
+            await FraudInvestigationService(self.db).create_investigation_if_triggered(
+                claim_id=bundle.claim_id,
+                fraud_assessment_id=fraud_row.id,
+                trigger_type="ml_critical_anomaly" if fraud_res.risk_category == "CRITICAL" else "ml_high_risk",
+                risk_category=fraud_res.risk_category,
+                actor_user_id=job.requested_by_user_id or bundle.customer_id,
+            )
         return job
 
     async def record_human_review(
@@ -337,4 +348,15 @@ class MotorClaimMLOrchestrator:
         )
         await self.db.commit()
         await self.db.refresh(event)
+
+        if review_outcome == "escalated_to_fraud":
+            from app.modules.fraud.service import FraudInvestigationService
+
+            await FraudInvestigationService(self.db).create_investigation_if_triggered(
+                claim_id=claim_id,
+                fraud_assessment_id=latest_fraud.id if latest_fraud else None,
+                trigger_type="claims_officer_escalation",
+                risk_category=latest_fraud.risk_category if latest_fraud else "HIGH",
+                actor_user_id=reviewer_user_id,
+            )
         return event

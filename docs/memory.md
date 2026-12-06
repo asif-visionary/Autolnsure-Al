@@ -102,3 +102,5 @@
   - Upgraded `github/codeql-action/*` from `@v3` to `@v4` and tightened frontend production SCA gate to `--audit-level=high`.
 - **Vercel Deployment Configuration (`vercel.json`):**
   - Confirmed `buildCommand: "cd frontend && npm ci && npm run build"`, `outputDirectory: "frontend/dist"`, `api/index.py` Python 3.12 entrypoint, and `/api/(.*)` + SPA rewrites; Vercel Dashboard Root Directory must be `.` (empty / repository root). Remote CI and live Vercel deployment verification remain pending push and dashboard confirmation.
+- **Role-Based Demo Accounts Seeder (`scripts/seed_demo_accounts.py`):**
+  - Implemented idempotent 14-account dev/test seeder (`ENABLE_DEMO_ACCOUNTS=true`, blocked in `production`/`staging`) writing verified credentials only to git-ignored `default_credentials.txt` (template in `default_credentials.example.txt`), mapping `Authorised Reviewer` to existing `claims_officer` with `claims_authority_limit_paise=50_000_000`, and fixing `super_admin` redirect in `frontend/src/lib/roles.ts` to `/super-admin/dashboard`. Live Supabase provisioning for accounts #2–#14 awaits `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` in `backend/.env`.

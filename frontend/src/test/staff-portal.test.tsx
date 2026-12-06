@@ -125,7 +125,7 @@ describe("Staff Portal UI & RBAC", () => {
     });
 
     // Authorized sidebar items present, unauthorized Finance/Admin items hidden
-    expect(screen.getByRole("link", { name: "Claims Management" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Claim Management" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Finance" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Staff Provisioning" })).not.toBeInTheDocument();
   });
@@ -440,6 +440,82 @@ describe("Staff Portal UI & RBAC", () => {
           audit_trail: [],
         };
       }
+      if (path === "/staff/motor/claims/clm-ml-1/assessment") {
+        return {
+          claim_overview: {
+            claim_id: "clm-ml-1",
+            claim_reference: "CLM-ML-001",
+            submitted_at: "2026-12-06T10:00:00Z",
+            customer_reference: "cust-1",
+            claim_status: "submitted",
+            assignment_status: "assigned",
+            incident_date: "2026-12-06T10:00:00Z",
+            incident_category: "collision",
+            description: "Bumper collision",
+          },
+          vehicle_info: {
+            registration_number: "TN09AB1234",
+            make: "Maruti",
+            model: "Swift",
+            vehicle_category: "private_car",
+            manufacturing_year: 2022,
+            fuel_type: "petrol",
+            vin_masked: "****1234",
+          },
+          policy_info: {
+            policy_number_masked: "****1234",
+            insurer_name: "AutoInsure Motor",
+            policy_type: "comprehensive",
+            status: "active",
+            effective_from: "2026-01-01T00:00:00Z",
+            effective_to: "2026-12-31T23:59:59Z",
+            valid_on_incident_date: true,
+            idv_paise: 55000000,
+            compulsory_deductible_paise: 100000,
+            voluntary_deductible_paise: 0,
+          },
+          incident_details: {},
+          documents_and_ocr: [],
+          ml_assessment: {},
+          fraud_investigation: null,
+          financial_summary: {
+            customer_estimated_amount_paise: 4500000,
+            predicted_claim_amount_paise: 4200000,
+            estimated_reserve_paise: 4200000,
+            policy_idv_paise: 55000000,
+            compulsory_deductible_paise: 100000,
+            notice: "Estimates are non-binding; not an approved settlement.",
+          },
+          current_assessment: null,
+          assessment_history: [],
+        };
+      }
+      if (path === "/staff/motor/decisions") {
+        return {
+          metrics: {
+            pending_decisions: 1,
+            awaiting_review: 1,
+            returned_for_clarification: 0,
+            referred_to_insurer: 0,
+            decisions_recorded: 0,
+            escalated_decisions: 0,
+          },
+          items: [],
+        };
+      }
+      if (path === "/staff/motor/claims/clm-ml-1/decision-review") {
+        return {
+          claim_overview: {},
+          assessment: null,
+          policy_info: {},
+          ml_assessment: {},
+          fraud_investigation: null,
+          reviewer_authority_limit_paise: 10000000,
+          maker_checker_threshold_paise: 5000000,
+          current_decision: null,
+          decision_history: [],
+        };
+      }
       if (path === "/motor/claims/clm-ml-1/ml-results") {
         return {
           claim_id: "clm-ml-1",
@@ -524,6 +600,210 @@ describe("Staff Portal UI & RBAC", () => {
       expect(screen.getByText("Claim Prediction")).toBeInTheDocument();
       expect(screen.getByText("Fraud Risk")).toBeInTheDocument();
       expect(screen.getByText("Reserve Estimate")).toBeInTheDocument();
+      expect(screen.getByText("Claims Officer Structured Assessment")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Save Assessment Draft" })).toBeInTheDocument();
+      expect(screen.getByText("Authorised Claim Decisions")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Save Decision Draft" })).toBeInTheDocument();
     });
+  });
+
+  it("renders Fraud Investigation Queue and Note Editor workspace", async () => {
+    mockApiRequest.mockImplementation(async (path: string) => {
+      if (path === "/staff/profile") {
+        return {
+          user_id: "fa-1",
+          employee_code: "EMP-404",
+          full_name: "Meera Nair",
+          work_email: "meera@autoinsure.in",
+          role: "fraud_investigator",
+          role_display_name: "Fraud and Risk Analyst",
+          department_id: null,
+          department_name: "SIU Fraud",
+          designation_title: null,
+          insurance_scope: "all",
+          employment_status: "active",
+          account_status: "active",
+          underwriting_authority_limit_paise: 0,
+          claims_authority_limit_paise: 0,
+          mfa_required: false,
+          mfa_enrolled: false,
+          aal: "aal1",
+          permissions: ["staff.dashboard.view", "fraud.read", "fraud.investigate"],
+          allowed_modules: ["overview", "fraud"],
+          last_login_at: null,
+        };
+      }
+      if (path.startsWith("/staff/fraud/investigations?")) {
+        return {
+          metrics: {
+            my_active: 1,
+            new_count: 1,
+            under_investigation: 0,
+            additional_evidence_required: 0,
+            escalated: 0,
+            completed: 0,
+            unassigned: 0,
+          },
+          investigations: [
+            {
+              id: "inv-1",
+              investigation_reference: "FRD-INV-1001",
+              claim_id: "clm-1",
+              claim_reference: "CLM-FRD-001",
+              fraud_assessment_id: "fa-as-1",
+              assigned_analyst_id: "fa-1",
+              assigned_analyst_name: "Meera Nair",
+              risk_category: "HIGH",
+              score_type: "anomaly_and_rule_indicator",
+              risk_score: 0.78,
+              model_version: "v1.0.0-iforest-rules",
+              investigation_priority: "high",
+              investigation_status: "ASSIGNED",
+              assignment_status: "ASSIGNED",
+              trigger_type: "ml_high_risk",
+              created_at: "2026-12-06T10:00:00Z",
+              updated_at: "2026-12-06T10:00:00Z",
+              completed_at: null,
+            },
+          ],
+        };
+      }
+      if (path === "/staff/fraud/investigations") {
+        return {
+          metrics: {
+            my_active: 1,
+            new_count: 1,
+            under_investigation: 0,
+            additional_evidence_required: 0,
+            escalated: 0,
+            completed: 0,
+            unassigned: 0,
+          },
+          investigations: [
+            {
+              id: "inv-1",
+              investigation_reference: "FRD-INV-1001",
+              claim_id: "clm-1",
+              claim_reference: "CLM-FRD-001",
+              fraud_assessment_id: "fa-as-1",
+              assigned_analyst_id: "fa-1",
+              assigned_analyst_name: "Meera Nair",
+              risk_category: "HIGH",
+              score_type: "anomaly_and_rule_indicator",
+              risk_score: 0.78,
+              model_version: "v1.0.0-iforest-rules",
+              investigation_priority: "high",
+              investigation_status: "ASSIGNED",
+              assignment_status: "ASSIGNED",
+              trigger_type: "ml_high_risk",
+              created_at: "2026-12-06T10:00:00Z",
+              updated_at: "2026-12-06T10:00:00Z",
+              completed_at: null,
+            },
+          ],
+        };
+      }
+      if (path === "/staff/fraud/investigations/inv-1") {
+        return {
+          investigation: {
+            id: "inv-1",
+            investigation_reference: "FRD-INV-1001",
+            claim_id: "clm-1",
+            claim_reference: "CLM-FRD-001",
+            fraud_assessment_id: "fa-as-1",
+            assigned_analyst_id: "fa-1",
+            assigned_analyst_name: "Meera Nair",
+            risk_category: "HIGH",
+            score_type: "anomaly_and_rule_indicator",
+            risk_score: 0.78,
+            model_version: "v1.0.0-iforest-rules",
+            investigation_priority: "high",
+            investigation_status: "ASSIGNED",
+            assignment_status: "ASSIGNED",
+            trigger_type: "ml_high_risk",
+            created_at: "2026-12-06T10:00:00Z",
+            updated_at: "2026-12-06T10:00:00Z",
+            completed_at: null,
+          },
+          advisory_label: "AI-generated fraud indicators — Investigation required.",
+          claim_info: {
+            claim_reference: "CLM-FRD-001",
+            customer_reference: "cust1234…",
+            vehicle_registration: "TN09AB1234",
+            vehicle_make_model: "Hyundai Creta (2023)",
+            policy_reference: "****1234",
+            incident_date: "2026-12-06T10:00:00Z",
+            incident_location: "Guindy, Chennai",
+            incident_description: "Front collision",
+            submitted_at: "2026-12-06T10:00:00Z",
+            claim_status: "submitted",
+          },
+          ml_fraud_assessment: {
+            id: "fa-as-1",
+            score_type: "anomaly_and_rule_indicator",
+            risk_score: 0.78,
+            risk_category: "HIGH",
+            model_name: "motor_fraud_anomaly_detector",
+            model_version: "v1.0.0-iforest-rules",
+            assessment_timestamp: "2026-12-06T10:00:00Z",
+            indicators: ["High claim-to-IDV ratio (90%)"],
+            explanation_metadata: {},
+            execution_status: "COMPLETED",
+          },
+          prediction_and_reserve: {
+            predicted_claim_amount_paise: 4200000,
+            prediction_model_version: "v1.0.0-synth",
+            prediction_status: "COMPLETED",
+            estimated_reserve_paise: 4200000,
+            reserve_methodology_version: "deterministic_reserve_v1",
+            reserve_status: "COMPLETED",
+            notice: "Indicative only",
+          },
+          supporting_documents: [],
+          evidence: [],
+          notes: [
+            {
+              id: "note-1",
+              investigation_id: "inv-1",
+              claim_reference: "CLM-FRD-001",
+              author_user_id: "fa-1",
+              note_category: "Initial Review",
+              investigation_summary: "Persisted note from PostgreSQL.",
+              observations: "Reviewing repair estimate.",
+              evidence_reviewed: "",
+              identified_inconsistencies: "",
+              potential_risk_indicators: "",
+              supporting_document_refs: [],
+              additional_evidence_required: "",
+              recommended_next_action: "",
+              note_status: "submitted",
+              parent_note_id: null,
+              is_ai_assisted_draft: false,
+              save_status: "persisted",
+              created_at: "2026-12-06T10:05:00Z",
+              updated_at: "2026-12-06T10:05:00Z",
+            },
+          ],
+          events: [],
+          outcomes: [],
+        };
+      }
+      return [];
+    });
+
+    renderWithQuery(<StaffPortalPage />, "/staff/fraud");
+
+    await waitFor(() => {
+      expect(screen.getByText("Fraud Investigation Queue")).toBeInTheDocument();
+      expect(screen.getByText("FRD-INV-1001 • CLM-FRD-001")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Investigation" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Investigation Notes Editor")).toBeInTheDocument();
+      expect(screen.getByText("Persisted note from PostgreSQL.")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "Submit Investigation Note" })).toBeInTheDocument();
   });
 });

@@ -1,5 +1,56 @@
 # AutoInsure AI — Audit & Hardening Changelog
 
+## 2026-12-06 — Staff Portal Navigation Audit & Unique Route Architecture
+- **Root Cause Fixed:** `ROLE_NAV_MENUS.claims_officer` previously pointed all 13 claim/document/AI/decision/history items to `/claims/dashboard?section=...` while `StaffDashboardPage.tsx` ignored `?section=`, and `App.tsx` lacked nested `/staff/claims/*` and `/staff/documents/verification` routes.
+- **Unique Route Map & Sidebar ([navigation.ts](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/frontend/src/lib/navigation.ts), [App.tsx](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/frontend/src/App.tsx), [StaffLayout.tsx](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/frontend/src/components/staff/StaffLayout.tsx)):**
+  - Configured unique routes for all 13 Staff Portal items plus `/staff/claims/:claimId` dynamic claim detail with `?from=` back-navigation, collapsible parent-child submenus, auto-expansion on active child routes, exact `aria-current="page"` highlighting, and breadcrumbs.
+- **Dedicated Pages ([StaffClaimWorkflowPages.tsx](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/frontend/src/components/staff/StaffClaimWorkflowPages.tsx), [StaffPortalPage.tsx](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/frontend/src/pages/StaffPortalPage.tsx)):**
+  - Implemented `AssignedClaimsPage`, `NewClaimsPage`, `InReviewClaimsPage`, `PendingInformationPage`, `CompletedClaimsPage`, `AIClaimAssessmentPage`, `ClaimAmountPredictionPage`, `DamageAssessmentPage`, `EstimationExplanationPage`, `ClaimDecisionQueuePage`, `ClaimHistoryPage`, and `StaffClaimDetailPage` backed by `/api/v1/staff/*` and `/api/v1/motor/*` APIs and `SECTION_PERMISSIONS` RBAC enforcement.
+
+## 2026-12-06 — Admin Operations Monitoring & Claim Reporting
+- **Backend Reporting Service & APIs ([reporting_service.py](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/backend/app/modules/admin/reporting_service.py), [reporting_schemas.py](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/backend/app/modules/admin/reporting_schemas.py), [router.py](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/backend/app/modules/admin/router.py)):**
+  - Implemented `AdminReportingService` querying authoritative Motor (`Claim`), Health (`HealthInsuranceClaim`), and Life (`LifeInsuranceClaim`) claim records (excluding drafts, keyed by `claim_id` to prevent double-counting across events, assessments, or assignments).
+  - Added `/api/v1/admin/reports/overview`, `/claims`, `/status-distribution`, `/submission-trends`, `/pending`, `/decisions`, `/settlements`, and `/claims/export` gated by `require_staff_permissions("admin.staff.manage", "reports.read")`.
+  - Added spreadsheet formula-injection sanitization (`'` prefixing `=`, `+`, `-`, `@`, `\t`, `\r`) and `StaffAuditLog` (`admin.reports.claims_exported`) on CSV exports.
+- **Frontend ([AdminReportsWorkspace.tsx](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/frontend/src/components/admin/AdminReportsWorkspace.tsx), [AdminPortalPage.tsx](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/frontend/src/pages/AdminPortalPage.tsx)):**
+  - Replaced the placeholder analytics view on `/admin/analytics` with `AdminReportsWorkspace` featuring KPI drill-down cards, cross-line category breakdown, status distribution bars, daily/weekly/monthly submission trends, operational attention queue, server-paginated All Claims table with lifecycle inspection modal, Decisions & Settlements tabs, CSV export, and 15s visibility-aware refresh.
+
+## 2026-12-06 — Customer Claim Tracking & Verified Status Timeline
+- **Central Status Mapping ([status_mappings.py](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/backend/app/modules/dashboard/status_mappings.py)):**
+  - Added `CUSTOMER_STATUS_DISPLAY` and `get_customer_status_display` mapping every canonical internal/customer state to safe customer-facing labels and descriptions, keeping internal fraud/ML states projected to `"Claim Under Review"`.
+- **Backend Tracking Service & APIs ([tracking_service.py](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/backend/app/modules/claims/tracking_service.py), [router.py](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/backend/app/modules/claims/router.py)):**
+  - Added `GET /api/v1/customer/claims/{claim_id}/tracking` and `GET /api/v1/customer/claims/{claim_id}/tracking/history` enforcing strict `customer_id` ownership (`404` on unauthorized), filtering to `is_customer_visible=True` events, and gating `approved` / `rejected` / `settled` projections behind verified decision/settlement records.
+  - Integrated deduplicated customer-visible `ClaimEvent` publication into `MotorClaimDecisionService`.
+- **Frontend ([ClaimTrackingCard.tsx](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/frontend/src/components/claims/ClaimTrackingCard.tsx), [ClaimDetailPage.tsx](file:///c:/Users/Mohamed%20Asif/OneDrive/Desktop/Basic_Projects/AutoInsure%20AI/frontend/src/pages/ClaimDetailPage.tsx)):**
+  - Added visibility-aware live status polling (`15s` when active & online), manual refresh, offline/stale-data alerts, monotonic `last_verified_at` guard, action-required banners, separated decision vs settlement cards, and chronological verified status timeline.
+
+## 2026-12-06 — Authorised Motor Claim Decision & Audit Management System
+- **Database Migration (`20261206_0022_motor_claim_decisions_and_audit.py`):**
+  - Added `motor_claim_decisions`, `motor_claim_decision_evidence`, `motor_claim_decision_events`, `motor_claim_decision_approvals`, and `insurer_decision_records` with PostgreSQL RLS.
+- **Backend (`backend/app/modules/motor/decisions/`):**
+  - Implemented `MotorClaimDecisionService` enforcing `claims.decide` RBAC, `claims_authority_limit_paise` checks, maker-checker separation of duties (`> ₹50,000`), `REJECT` policy-clause validation, `REFER_TO_INSURER` external record creation, `409` immutability on submitted decisions, versioning, and append-only `MotorClaimDecisionEvent` + `StaffAuditLog` auditing.
+  - Added `/api/v1/staff/motor/decisions*`, `/api/v1/staff/motor/claims/{claim_id}/decision-review`, `/api/v1/motor/claims/{claim_id}/decision-history`, `/api/v1/motor/decisions/{decision_id}`, and `/api/v1/admin/motor/claims/{claim_id}/insurer-decision`.
+- **Frontend (`AuthorisedClaimDecisionsPanel.tsx`, `StaffClaimsSection.tsx`):**
+  - Built the **Authorised Claim Decisions** queue, metrics, authority-limit display, structured decision form, and append-only audit event history inside `StaffClaimsSection.tsx`.
+
+## 2026-12-06 — Motor Insurance Claims Officer Assessment System
+- **Database Migration (`20261206_0021_motor_claim_officer_assessments.py`):**
+  - Added `motor_claim_assessments`, `motor_claim_assessment_reviews`, `motor_claim_assessment_evidence`, `motor_claim_assessment_events`, and `motor_claim_assessment_amendments` with PostgreSQL RLS.
+- **Backend (`backend/app/modules/motor/assessments/`):**
+  - Implemented `MotorClaimAssessmentService` enforcing claim assignment ownership, policy validity checks, non-mutating OCR/ML/Fraud aggregation, draft saving, explicit-confirmation submission, `409` immutability on submitted assessments, formal amendments, supervisor return-for-revision, `StaffNotification` alerts, and `StaffAuditLog` auditing.
+  - Added `/api/v1/staff/motor/claims/{claim_id}/assessment*`, `/api/v1/staff/motor/assessments/*`, and `/api/v1/admin/motor/assessments*`.
+- **Frontend (`MotorClaimAssessmentWorkspace.tsx`, `StaffClaimsSection.tsx`, `AdminWorkspaces.tsx`):**
+  - Built the Claims Officer Structured Assessment Workspace (Policy & Fraud, Financials, Assessment Form, History) and Admin Motor Claim Assessments Oversight card.
+
+## 2026-12-06 — Fraud Analyst Investigation & Review System
+- **Database Migration (`20261206_0020_fraud_investigations_and_notes.py`):**
+  - Added `motor_fraud_investigations`, `fraud_investigation_notes`, `fraud_investigation_evidence`, `fraud_investigation_events`, and `fraud_investigation_outcomes` with PostgreSQL RLS.
+- **Backend (`backend/app/modules/fraud/`):**
+  - Implemented `FraudInvestigationService` with automatic case creation from `HIGH`/`CRITICAL` ML fraud assessments and Claims Officer escalations, least-loaded active `fraud_investigator` assignment (with `UNASSIGNED` supervisor fallback), controlled status transitions, immutable submitted notes with addendum support, draft editing, evidence references, and optional AI draft assistance (`assistant.py`).
+  - Added `/api/v1/staff/fraud/investigations/*`, `/api/v1/staff/fraud/drafts/*`, `/api/v1/staff/fraud/notes/*`, and `/api/v1/admin/fraud/investigations/*`.
+- **Frontend (`FraudInvestigationWorkspace.tsx`, `StaffSecondaryWorkspaces.tsx`, `AdminWorkspaces.tsx`):**
+  - Built the **Fraud Investigation** dashboard metrics, filtered queue, investigation details workspace (claim info, ML fraud indicators, prediction/reserve, supporting documents), structured Investigation Notes Editor (Save Draft, Submit Note, Add Addendum, AI Draft Assistance), and Admin Fraud Investigation Oversight card.
+
 ## 2026-12-06 — Motor Insurance ML Inference & Claim Risk Assessment System
 - **Database Migration (`20261206_0019_motor_ml_inference_tables.py`):**
   - Added `motor_ml_model_registry`, `motor_ml_processing_jobs`, `motor_claim_predictions`, `motor_fraud_assessments`, `motor_reserve_estimates`, and `motor_ml_review_events` with RLS on PostgreSQL.

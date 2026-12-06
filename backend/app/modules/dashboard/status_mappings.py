@@ -75,6 +75,83 @@ TERMINAL_CUSTOMER_CLAIM_STATUSES: frozenset[str] = frozenset(
     {"settled", "rejected", "withdrawn", "closed", "draft"}
 )
 
+CUSTOMER_STATUS_DISPLAY: dict[str, dict[str, str]] = {
+    "draft": {
+        "label": "Draft",
+        "description": "Your claim draft is saved and has not yet been submitted.",
+    },
+    "submitted": {
+        "label": "Claim Submitted",
+        "description": "Your claim submission has been successfully recorded.",
+    },
+    "registration_pending": {
+        "label": "Registration Pending",
+        "description": "Your claim is awaiting formal insurer registration.",
+    },
+    "documents_required": {
+        "label": "Documents Required",
+        "description": "Additional supporting documents or information are required.",
+    },
+    "additional_info_requested": {
+        "label": "Additional Review Required",
+        "description": "Clarification or additional information has been requested.",
+    },
+    "under_review": {
+        "label": "Claim Under Review",
+        "description": "Your claim and supporting documents are being reviewed.",
+    },
+    "surveyor_assigned": {
+        "label": "Claim Under Review",
+        "description": "An authorised surveyor has been assigned to inspect your claim.",
+    },
+    "inspection_in_progress": {
+        "label": "Claim Under Review",
+        "description": "Vehicle inspection and technical assessment are in progress.",
+    },
+    "approved": {
+        "label": "Claim Approved",
+        "description": "A valid, authorised claim approval has been recorded.",
+    },
+    "partially_approved": {
+        "label": "Claim Approved",
+        "description": "A valid, authorised partial claim approval has been recorded.",
+    },
+    "rejected": {
+        "label": "Claim Rejected",
+        "description": "A valid, authorised claim decision has been recorded.",
+    },
+    "settlement_in_progress": {
+        "label": "Settlement Processing",
+        "description": "Your approved claim is progressing through settlement.",
+    },
+    "partially_settled": {
+        "label": "Settlement Processing",
+        "description": "A partial settlement has been processed; remaining settlement is in progress.",
+    },
+    "settled": {
+        "label": "Claim Settled",
+        "description": "Settlement completion has been verified.",
+    },
+    "withdrawn": {
+        "label": "Claim Closed",
+        "description": "This claim has been withdrawn at your request.",
+    },
+    "closed": {
+        "label": "Claim Closed",
+        "description": "This claim has been formally closed.",
+    },
+}
+
+
+def get_customer_status_display(customer_status: str) -> dict[str, str]:
+    return CUSTOMER_STATUS_DISPLAY.get(
+        customer_status,
+        {
+            "label": "Claim Under Review",
+            "description": "Your claim is progressing through our standard review workflow.",
+        },
+    )
+
 CUSTOMER_VISIBLE_ACTIVITY_TYPES: frozenset[str] = frozenset(
     {
         "profile_updated",

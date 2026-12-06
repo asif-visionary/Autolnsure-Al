@@ -211,3 +211,11 @@ Authorization uses **RBAC (Role-Based Access Control) + ABAC Ownership (`custome
 - Upstream base URL is server-configured (`PINCODE_API_BASE_URL`), preventing SSRF / arbitrary user-supplied hosts.
 - Strict `^\d{6}$` validation + IP sliding-window rate limiting (`60 req / 60s`).
 - Upstream exceptions and raw URLs are never leaked to clients.
+
+---
+
+## Development Demo Account Controls
+- `scripts/seed_demo_accounts.py` requires `ENABLE_DEMO_ACCOUNTS=true` AND `APP_ENV` in `{"development", "local", "test"}`; `production` and `staging` are unconditionally blocked.
+- Existing accounts are preserved without silent password resets unless `--repair-passwords` is explicitly passed.
+- `default_credentials.txt` is excluded in `.gitignore`, never exposed in `frontend/public/` or production images, and never printed to stdout/logs.
+- `Authorised Reviewer` uses the existing `claims_officer` role with elevated `claims_authority_limit_paise` (`50,000,000` paise) rather than inventing duplicate RBAC roles; `admin` and `super_admin` remain strictly separated.

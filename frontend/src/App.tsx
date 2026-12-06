@@ -550,6 +550,110 @@ export function AppRoutes() {
         }
       />
       <Route
+        path="/staff/claims/assigned"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claims-assigned" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/claims/new"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claims-new" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/claims/in-review"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claims-in-review" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/claims/pending-information"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claims-pending-info" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/claims/completed"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claims-completed" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/documents/verification"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="documents-verification" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/claims/ai-assessment"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claims-ai-assessment" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/claims/amount-prediction"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claims-amount-prediction" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/claims/damage-assessment"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claims-damage-assessment" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/claims/estimation-explanation"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claims-estimation-explanation" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/claims/decision-queue"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claims-decision-queue" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/claims/history"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claims-history" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/claims/:claimId"
+        element={
+          <ProtectedRoute allowedRoles={["claims_officer", "underwriter", "document_verifier", "fraud_investigator", "customer_support", "finance_manager", "operations_supervisor", "admin", "super_admin"]}>
+            <StaffPortalPage defaultSection="claim-detail" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/staff/:section"
         element={
           <ProtectedRoute

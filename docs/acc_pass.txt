@@ -1,0 +1,75 @@
+==================================================
+AUTOINSURE AI — DEFAULT DEMO LOGIN CREDENTIALS
+ENVIRONMENT: DEVELOPMENT / TEST ONLY
+==================================================
+
+1. CUSTOMER PORTAL
+
+Customer 1
+Email: demo.customer@example.com
+Password: demo@123
+
+Customer 2
+Email: demo.customer02@example.com
+Password: Customer@2026#02
+
+Customer 3
+Email: demo.customer03@example.com
+Password: Customer@2026#03
+
+Customer 4
+Email: demo.customer04@example.com
+Password: Customer@2026#04
+
+
+2. STAFF PORTAL
+
+Claims Officer
+Email: demo.claimsofficer@example.com
+Password: ClaimDemo@2026#01
+
+Underwriter
+Email: demo.underwriter@example.com
+Password: UnderDemo@2026#02
+
+Document Verification Officer
+Email: demo.documentverification@example.com
+Password: DocVerify@2026#03
+
+Fraud Analyst
+Email: demo.fraudanalyst@example.com
+Password: FraudDemo@2026#04
+
+Customer Support Officer
+Email: demo.customersupport@example.com
+Password: Support@2026#05
+
+Finance Officer
+Email: demo.finance@example.com
+Password: Finance@2026#06
+
+Operations Supervisor
+Email: demo.operationssupervisor@example.com
+Password: OpsSuper@2026#07
+
+Authorised Reviewer
+Email: demo.authorisedreviewer@example.com
+Password: Review@2026#08
+
+
+3. ADMIN PORTAL
+
+Admin
+Email: demo.admin@example.com
+Password: AdminDemo@2026#09
+
+
+4. SUPER ADMIN PORTAL
+
+Super Admin
+Email: demo.superadmin@example.com
+Password: SuperAdmin@2026#10
+
+==================================================
+TOTAL ACCOUNTS: 14
+==================================================

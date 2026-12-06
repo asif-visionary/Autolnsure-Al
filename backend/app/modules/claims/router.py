@@ -439,6 +439,30 @@ async def get_motor_claim_detail(
     return await ClaimsService(db).get_claim_detail(principal, claim_id)
 
 
+@router.get("/customer/claims/{claim_id}/tracking")
+async def get_customer_claim_tracking(
+    claim_id: UUID,
+    principal: CurrentPrincipal = Depends(require_roles("customer")),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    from app.modules.claims.tracking_service import CustomerClaimTrackingService
+
+    res = await CustomerClaimTrackingService(db).get_tracking_detail(principal, claim_id)
+    return res.model_dump(mode="json")
+
+
+@router.get("/customer/claims/{claim_id}/tracking/history")
+async def get_customer_claim_tracking_history(
+    claim_id: UUID,
+    principal: CurrentPrincipal = Depends(require_roles("customer")),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, object]]:
+    from app.modules.claims.tracking_service import CustomerClaimTrackingService
+
+    items = await CustomerClaimTrackingService(db).get_tracking_history(principal, claim_id)
+    return [i.model_dump(mode="json") for i in items]
+
+
 @router.post("/motor/claims/{claim_id}/assign")
 async def trigger_motor_claim_assignment(
     claim_id: UUID,

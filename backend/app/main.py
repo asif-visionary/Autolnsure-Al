@@ -32,11 +32,14 @@ from app.modules.claims.router import router as claims_router
 from app.modules.customers.router import router as customers_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.documents.router import router as documents_router
+from app.modules.fraud.router import router as fraud_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
 from app.modules.intelligence.router import router as intelligence_router
 from app.modules.life.router import router as life_router
 from app.modules.location.router import router as location_router
+from app.modules.motor.assessments.router import router as motor_assessments_router
+from app.modules.motor.decisions.router import router as motor_decisions_router
 from app.modules.motor.ml.router import router as motor_ml_router
 from app.modules.location.service import close_shared_location_http_client
 from app.modules.payments.router import router as payments_router
@@ -156,6 +159,9 @@ def create_app() -> FastAPI:
     app.include_router(health_router, prefix="/api/v1")
     app.include_router(life_router, prefix="/api/v1")
     app.include_router(motor_ml_router, prefix="/api/v1")
+    app.include_router(motor_assessments_router, prefix="/api/v1")
+    app.include_router(motor_decisions_router, prefix="/api/v1")
+    app.include_router(fraud_router, prefix="/api/v1")
     return app
 
 

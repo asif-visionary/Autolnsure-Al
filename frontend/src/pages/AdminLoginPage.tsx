@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiRequest, ApiClientError } from "@/lib/api";
+import { mapSupabaseSignInError } from "@/lib/authErrors";
 import { isSupabaseConfigured } from "@/lib/env";
 import { normalizeRole } from "@/lib/roles";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -67,7 +68,9 @@ export function AdminLoginPage({ mode = "admin" }: { mode?: "admin" | "super_adm
     turnstileRef.current?.reset();
 
     if (error) {
-      setErrorMessage("Invalid administrator credentials or unverified account.");
+      setErrorMessage(
+        mapSupabaseSignInError(error, "Invalid administrator credentials or unverified account.")
+      );
       return;
     }
 

@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/contexts/AuthContext";
 import { env, isSupabaseConfigured } from "@/lib/env";
+import { isEmailNotConfirmedError, mapSupabaseSignInError } from "@/lib/authErrors";
 import { getRoleDashboardPath, normalizeRole } from "@/lib/roles";
 import { getSupabaseClient, signInWithGoogle } from "@/lib/supabase";
 import { loginSchema } from "@/lib/validators";
@@ -75,11 +76,16 @@ export function LoginPage() {
     turnstileRef.current?.reset();
 
     if (error) {
-      if (error.message.toLowerCase().includes("email not confirmed")) {
+      if (isEmailNotConfirmedError(error)) {
         navigate(`/verify-email?email=${encodeURIComponent(values.email)}`);
         return;
       }
-      setErrorMessage("Invalid email or password. Please check your credentials and try again.");
+      setErrorMessage(
+        mapSupabaseSignInError(
+          error,
+          "Invalid email or password. Please check your credentials and try again."
+        )
+      );
       return;
     }
 

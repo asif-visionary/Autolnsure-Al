@@ -44,11 +44,12 @@ export function getRoleDashboardPath(role?: string | null): string {
       return "/finance/dashboard";
     case "admin":
       return "/admin/dashboard";
+    case "super_admin":
+      return "/super-admin/dashboard";
     case "underwriter":
     case "document_verifier":
     case "customer_support":
     case "operations_supervisor":
-    case "super_admin":
       return "/staff/overview";
     case "customer":
     default:

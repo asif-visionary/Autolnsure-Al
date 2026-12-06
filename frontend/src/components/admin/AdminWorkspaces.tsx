@@ -18,6 +18,8 @@ import type {
   RoleMatrixItem,
 } from "@/types/admin";
 import type { AdminMLOperationsOverview } from "@/types/motorMl";
+import type { FraudInvestigationDashboardResponse } from "@/types/fraudInvestigation";
+import type { AdminMotorAssessmentsOverview } from "@/types/motorAssessment";
 
 /* -------------------------------------------------------------------------
  * 1. Admin Dashboard Overview (9 Dynamic KPIs + Analytics Breakdowns)
@@ -389,6 +391,16 @@ export function AdminAIOperationsWorkspace() {
     queryFn: () => apiRequest<AdminMLOperationsOverview>("/admin/ml/operations"),
   });
 
+  const fraudOversightQuery = useQuery({
+    queryKey: ["admin-fraud-investigations"],
+    queryFn: () => apiRequest<FraudInvestigationDashboardResponse>("/admin/fraud/investigations"),
+  });
+
+  const motorAssessmentsQuery = useQuery({
+    queryKey: ["admin-motor-assessments"],
+    queryFn: () => apiRequest<AdminMotorAssessmentsOverview>("/admin/motor/assessments"),
+  });
+
   const toggleAgent = useMutation({
     mutationFn: ({ code, is_active, model_name }: { code: string; is_active: boolean; model_name: string }) =>
       apiRequest(`/admin/ai/agents/${code}`, {
@@ -489,6 +501,70 @@ export function AdminAIOperationsWorkspace() {
                       >
                         {m.deployment_status === "ACTIVE" ? "Disable" : "Activate"}
                       </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Fraud Investigation Oversight</CardTitle>
+          <CardDescription>
+            Monitor active, unassigned, escalated, and completed fraud investigations.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-xs">
+          {fraudOversightQuery.data && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div className="rounded border p-2"><p className="text-muted-foreground">Unassigned</p><p className="text-lg font-bold">{fraudOversightQuery.data.metrics.unassigned}</p></div>
+                <div className="rounded border p-2"><p className="text-muted-foreground">Under Investigation</p><p className="text-lg font-bold">{fraudOversightQuery.data.metrics.under_investigation}</p></div>
+                <div className="rounded border p-2"><p className="text-muted-foreground">Escalated</p><p className="text-lg font-bold">{fraudOversightQuery.data.metrics.escalated}</p></div>
+                <div className="rounded border p-2"><p className="text-muted-foreground">Completed</p><p className="text-lg font-bold">{fraudOversightQuery.data.metrics.completed}</p></div>
+              </div>
+              <div className="space-y-1">
+                {fraudOversightQuery.data.investigations.slice(0, 10).map((inv) => (
+                  <div key={inv.id} className="flex items-center justify-between rounded border p-2">
+                    <span><strong>{inv.investigation_reference}</strong> • {inv.claim_reference} ({inv.assigned_analyst_name ?? "Unassigned"})</span>
+                    <div className="flex gap-1">
+                      <Badge variant="outline">{inv.risk_category}</Badge>
+                      <Badge variant="secondary">{inv.investigation_status}</Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Motor Claim Assessments Oversight</CardTitle>
+          <CardDescription>
+            Monitor Claims Officer drafts, submitted assessments, and returned revisions.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-xs">
+          {motorAssessmentsQuery.data && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div className="rounded border p-2"><p className="text-muted-foreground">Drafts</p><p className="text-lg font-bold">{motorAssessmentsQuery.data.metrics.draft}</p></div>
+                <div className="rounded border p-2"><p className="text-muted-foreground">Submitted</p><p className="text-lg font-bold">{motorAssessmentsQuery.data.metrics.submitted}</p></div>
+                <div className="rounded border p-2"><p className="text-muted-foreground">Returned</p><p className="text-lg font-bold">{motorAssessmentsQuery.data.metrics.returned}</p></div>
+                <div className="rounded border p-2"><p className="text-muted-foreground">Completed</p><p className="text-lg font-bold">{motorAssessmentsQuery.data.metrics.completed}</p></div>
+              </div>
+              <div className="space-y-1">
+                {motorAssessmentsQuery.data.assessments.slice(0, 10).map((asm) => (
+                  <div key={asm.id} className="flex items-center justify-between rounded border p-2">
+                    <span><strong>{asm.assessment_reference}</strong> • {asm.claim_reference} ({asm.author_name ?? "Officer"})</span>
+                    <div className="flex gap-1">
+                      <Badge variant="outline">{asm.assessment_outcome}</Badge>
+                      <Badge variant="secondary">{asm.assessment_status}</Badge>
                     </div>
                   </div>
                 ))}

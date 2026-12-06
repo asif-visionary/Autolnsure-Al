@@ -112,6 +112,36 @@ describe("Phase 4 Claims UI & Tracking", () => {
           total_pages: 1,
         });
       }
+      if (path === "/customer/claims/clm-1/tracking") {
+        return Promise.resolve({
+          claim_id: "clm-1",
+          claim_reference: "CLM-2026-ABCD1234",
+          insurance_type: "motor",
+          submitted_at: "2026-11-29T11:00:00Z",
+          customer_visible_status: "under_review",
+          status_label: "Claim Under Review",
+          status_description: "Your claim and supporting documents are being reviewed.",
+          last_verified_at: "2026-11-29T11:30:00Z",
+          next_action_required: false,
+          next_action_description: null,
+          next_action_route: null,
+          timeline: [
+            {
+              event_id: "ev-1",
+              claim_id: "clm-1",
+              claim_reference: "CLM-2026-ABCD1234",
+              customer_visible_status: "submitted",
+              status_label: "Claim Submitted",
+              customer_visible_description: "Claim submitted successfully.",
+              occurred_at: "2026-11-29T11:00:00Z",
+              verified_at: "2026-11-29T11:00:00Z",
+              source: "platform",
+            },
+          ],
+          verified_decision: null,
+          settlement_summary: null,
+        });
+      }
       if (path === "/customer/claims/clm-1") {
         return Promise.resolve({
           claim: {

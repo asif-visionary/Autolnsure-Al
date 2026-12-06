@@ -1,0 +1,2006 @@
+{
+  "audit_date_utc": "2026-12-06",
+  "source_directory_observed": "dataset/",
+  "note": "Workspace stores raw files under dataset/ (singular); audit metadata is stored under datasets/metadata/.",
+  "total_files": 20,
+  "files": [
+    {
+      "filename": "LDS_REQUEST_WORKSHEET_2026_11_12.xlsx",
+      "relative_path": "dataset/LDS_REQUEST_WORKSHEET_2026_11_12.xlsx",
+      "size_bytes": 422239,
+      "extension": ".xlsx",
+      "sha256": "d437aaae4e03f4776bcc3dd9053b3ba9d63423dbd1849decd523c238c66cf5ac",
+      "xlsx": {
+        "sheet_count": 7,
+        "sheets": [
+          {
+            "name": "INSTRUCTIONS",
+            "dimension": "A1:D218",
+            "row_elements": 218,
+            "header_row_1": [
+              "",
+              "Form updated 11/12/2026"
+            ]
+          },
+          {
+            "name": "ANNUAL FILE SELECTION",
+            "dimension": "A1:WZM76",
+            "row_elements": 76,
+            "header_row_1": [
+              "Form updated 11/12/2026",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          {
+            "name": "QUARTERLY FILE SELECTION",
+            "dimension": "A1:WZK66",
+            "row_elements": 66,
+            "header_row_1": [
+              "Form updated 11/12/2026",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          {
+            "name": "MCBS FILE SELECTION",
+            "dimension": "A1:AH28",
+            "row_elements": 28,
+            "header_row_1": [
+              "Form updated 11/12/2026",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          {
+            "name": "HOS FILE SELECTION",
+            "dimension": "A1:AH27",
+            "row_elements": 27,
+            "header_row_1": [
+              "Form updated 11/12/2026",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          {
+            "name": "INVOICE",
+            "dimension": "A1:O25",
+            "row_elements": 24,
+            "header_row_1": [
+              ""
+            ]
+          },
+          {
+            "name": "Reference Sheet",
+            "dimension": "A1:A73",
+            "row_elements": 67,
+            "header_row_1": [
+              "Selection Boxes"
+            ]
+          }
+        ]
+      },
+      "primary_category": "Administrative / Governance",
+      "secondary_categories": [],
+      "provenance": "CMS Limited Data Set (LDS) Request Worksheet template/form (updated 11/12/2026).",
+      "ml_usable": false
+    },
+    {
+      "filename": "Research_DUAs_Report_Q3_2026.xlsx",
+      "relative_path": "dataset/Research_DUAs_Report_Q3_2026.xlsx",
+      "size_bytes": 139111,
+      "extension": ".xlsx",
+      "sha256": "84ac94a274b7db2638c1fde6ac6355edff0b1af84624b6512c52a316acce617c",
+      "xlsx": {
+        "sheet_count": 1,
+        "sheets": [
+          {
+            "name": "Quarterly Report",
+            "dimension": "A1:C2406",
+            "row_elements": 2406,
+            "header_row_1": [
+              "ORGANIZATION NAME",
+              "DUA CATEGORY",
+              "PROJECT/ STUDY NAME"
+            ]
+          }
+        ]
+      },
+      "primary_category": "Administrative / Governance",
+      "secondary_categories": [],
+      "provenance": "CMS Research Data Use Agreements (DUAs) Quarterly Report (Q3 2026).",
+      "ml_usable": false
+    },
+    {
+      "filename": "Train.csv",
+      "relative_path": "dataset/Train.csv",
+      "size_bytes": 87094,
+      "extension": ".csv",
+      "sha256": "09315a0e0c262ddfb91df15df76b196a80de2ff1001fad46b362b562df2e7e43",
+      "csv": {
+        "row_count": 5410,
+        "col_count": 2,
+        "columns": [
+          "Provider",
+          "PotentialFraud"
+        ],
+        "dtypes": {
+          "Provider": "str",
+          "PotentialFraud": "str"
+        },
+        "missing_counts": {
+          "Provider": 0,
+          "PotentialFraud": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {}
+      },
+      "primary_category": "Health Insurance",
+      "secondary_categories": [
+        "Fraud Detection"
+      ],
+      "provenance": "Medicare Healthcare Provider Fraud Detection benchmark (provider-level PotentialFraud labels).",
+      "ml_usable": true
+    },
+    {
+      "filename": "Train_Beneficiarydata.csv",
+      "relative_path": "dataset/Train_Beneficiarydata.csv",
+      "size_bytes": 11444821,
+      "extension": ".csv",
+      "sha256": "1fb7fb14efeaae04b970bfeb3176cdf938c755748217377109081d6dae01ecfd",
+      "csv": {
+        "row_count": 138556,
+        "col_count": 25,
+        "columns": [
+          "BeneID",
+          "DOB",
+          "DOD",
+          "Gender",
+          "Race",
+          "RenalDiseaseIndicator",
+          "State",
+          "County",
+          "NoOfMonths_PartACov",
+          "NoOfMonths_PartBCov",
+          "ChronicCond_Alzheimer",
+          "ChronicCond_Heartfailure",
+          "ChronicCond_KidneyDisease",
+          "ChronicCond_Cancer",
+          "ChronicCond_ObstrPulmonary",
+          "ChronicCond_Depression",
+          "ChronicCond_Diabetes",
+          "ChronicCond_IschemicHeart",
+          "ChronicCond_Osteoporasis",
+          "ChronicCond_rheumatoidarthritis",
+          "ChronicCond_stroke",
+          "IPAnnualReimbursementAmt",
+          "IPAnnualDeductibleAmt",
+          "OPAnnualReimbursementAmt",
+          "OPAnnualDeductibleAmt"
+        ],
+        "dtypes": {
+          "BeneID": "str",
+          "DOB": "str",
+          "DOD": "str",
+          "Gender": "int64",
+          "Race": "int64",
+          "RenalDiseaseIndicator": "str",
+          "State": "int64",
+          "County": "int64",
+          "NoOfMonths_PartACov": "int64",
+          "NoOfMonths_PartBCov": "int64",
+          "ChronicCond_Alzheimer": "int64",
+          "ChronicCond_Heartfailure": "int64",
+          "ChronicCond_KidneyDisease": "int64",
+          "ChronicCond_Cancer": "int64",
+          "ChronicCond_ObstrPulmonary": "int64",
+          "ChronicCond_Depression": "int64",
+          "ChronicCond_Diabetes": "int64",
+          "ChronicCond_IschemicHeart": "int64",
+          "ChronicCond_Osteoporasis": "int64",
+          "ChronicCond_rheumatoidarthritis": "int64",
+          "ChronicCond_stroke": "int64",
+          "IPAnnualReimbursementAmt": "int64",
+          "IPAnnualDeductibleAmt": "int64",
+          "OPAnnualReimbursementAmt": "int64",
+          "OPAnnualDeductibleAmt": "int64"
+        },
+        "missing_counts": {
+          "BeneID": 0,
+          "DOB": 0,
+          "DOD": 137135,
+          "Gender": 0,
+          "Race": 0,
+          "RenalDiseaseIndicator": 0,
+          "State": 0,
+          "County": 0,
+          "NoOfMonths_PartACov": 0,
+          "NoOfMonths_PartBCov": 0,
+          "ChronicCond_Alzheimer": 0,
+          "ChronicCond_Heartfailure": 0,
+          "ChronicCond_KidneyDisease": 0,
+          "ChronicCond_Cancer": 0,
+          "ChronicCond_ObstrPulmonary": 0,
+          "ChronicCond_Depression": 0,
+          "ChronicCond_Diabetes": 0,
+          "ChronicCond_IschemicHeart": 0,
+          "ChronicCond_Osteoporasis": 0,
+          "ChronicCond_rheumatoidarthritis": 0,
+          "ChronicCond_stroke": 0,
+          "IPAnnualReimbursementAmt": 0,
+          "IPAnnualDeductibleAmt": 0,
+          "OPAnnualReimbursementAmt": 0,
+          "OPAnnualDeductibleAmt": 0
+        },
+        "total_missing": 137135,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "NoOfMonths_PartACov": [
+            "0",
+            "12"
+          ],
+          "NoOfMonths_PartBCov": [
+            "0",
+            "12"
+          ]
+        }
+      },
+      "primary_category": "Health Insurance",
+      "secondary_categories": [
+        "Fraud Detection"
+      ],
+      "provenance": "Medicare Healthcare Provider Fraud Detection benchmark (synthetic/de-identified beneficiary demographics & chronic conditions).",
+      "ml_usable": true
+    },
+    {
+      "filename": "Train_Inpatientdata.csv",
+      "relative_path": "dataset/Train_Inpatientdata.csv",
+      "size_bytes": 8572555,
+      "extension": ".csv",
+      "sha256": "395bc2d01a102bf44a26ba4b36c63e7086943eaf2d5d1489c776bf47d1613ac0",
+      "csv": {
+        "row_count": 40474,
+        "col_count": 30,
+        "columns": [
+          "BeneID",
+          "ClaimID",
+          "ClaimStartDt",
+          "ClaimEndDt",
+          "Provider",
+          "InscClaimAmtReimbursed",
+          "AttendingPhysician",
+          "OperatingPhysician",
+          "OtherPhysician",
+          "AdmissionDt",
+          "ClmAdmitDiagnosisCode",
+          "DeductibleAmtPaid",
+          "DischargeDt",
+          "DiagnosisGroupCode",
+          "ClmDiagnosisCode_1",
+          "ClmDiagnosisCode_2",
+          "ClmDiagnosisCode_3",
+          "ClmDiagnosisCode_4",
+          "ClmDiagnosisCode_5",
+          "ClmDiagnosisCode_6",
+          "ClmDiagnosisCode_7",
+          "ClmDiagnosisCode_8",
+          "ClmDiagnosisCode_9",
+          "ClmDiagnosisCode_10",
+          "ClmProcedureCode_1",
+          "ClmProcedureCode_2",
+          "ClmProcedureCode_3",
+          "ClmProcedureCode_4",
+          "ClmProcedureCode_5",
+          "ClmProcedureCode_6"
+        ],
+        "dtypes": {
+          "BeneID": "str",
+          "ClaimID": "str",
+          "ClaimStartDt": "str",
+          "ClaimEndDt": "str",
+          "Provider": "str",
+          "InscClaimAmtReimbursed": "int64",
+          "AttendingPhysician": "str",
+          "OperatingPhysician": "str",
+          "OtherPhysician": "str",
+          "AdmissionDt": "str",
+          "ClmAdmitDiagnosisCode": "str",
+          "DeductibleAmtPaid": "float64",
+          "DischargeDt": "str",
+          "DiagnosisGroupCode": "str",
+          "ClmDiagnosisCode_1": "str",
+          "ClmDiagnosisCode_2": "str",
+          "ClmDiagnosisCode_3": "str",
+          "ClmDiagnosisCode_4": "str",
+          "ClmDiagnosisCode_5": "str",
+          "ClmDiagnosisCode_6": "str",
+          "ClmDiagnosisCode_7": "str",
+          "ClmDiagnosisCode_8": "str",
+          "ClmDiagnosisCode_9": "str",
+          "ClmDiagnosisCode_10": "str",
+          "ClmProcedureCode_1": "float64",
+          "ClmProcedureCode_2": "float64",
+          "ClmProcedureCode_3": "float64",
+          "ClmProcedureCode_4": "float64",
+          "ClmProcedureCode_5": "float64",
+          "ClmProcedureCode_6": "float64"
+        },
+        "missing_counts": {
+          "BeneID": 0,
+          "ClaimID": 0,
+          "ClaimStartDt": 0,
+          "ClaimEndDt": 0,
+          "Provider": 0,
+          "InscClaimAmtReimbursed": 0,
+          "AttendingPhysician": 112,
+          "OperatingPhysician": 16644,
+          "OtherPhysician": 35784,
+          "AdmissionDt": 0,
+          "ClmAdmitDiagnosisCode": 0,
+          "DeductibleAmtPaid": 899,
+          "DischargeDt": 0,
+          "DiagnosisGroupCode": 0,
+          "ClmDiagnosisCode_1": 0,
+          "ClmDiagnosisCode_2": 226,
+          "ClmDiagnosisCode_3": 676,
+          "ClmDiagnosisCode_4": 1534,
+          "ClmDiagnosisCode_5": 2894,
+          "ClmDiagnosisCode_6": 4838,
+          "ClmDiagnosisCode_7": 7258,
+          "ClmDiagnosisCode_8": 9942,
+          "ClmDiagnosisCode_9": 13497,
+          "ClmDiagnosisCode_10": 36547,
+          "ClmProcedureCode_1": 17326,
+          "ClmProcedureCode_2": 35020,
+          "ClmProcedureCode_3": 39509,
+          "ClmProcedureCode_4": 40358,
+          "ClmProcedureCode_5": 40465,
+          "ClmProcedureCode_6": 40474
+        },
+        "total_missing": 344003,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "ClaimStartDt": [
+            "2008-11-27",
+            "2009-12-31"
+          ],
+          "ClaimEndDt": [
+            "2009-01-01",
+            "2009-12-31"
+          ],
+          "AdmissionDt": [
+            "2008-11-27",
+            "2009-12-31"
+          ],
+          "DischargeDt": [
+            "2009-01-01",
+            "2009-12-31"
+          ]
+        }
+      },
+      "primary_category": "Health Insurance",
+      "secondary_categories": [
+        "Fraud Detection",
+        "Claim Amount Prediction"
+      ],
+      "provenance": "Medicare Healthcare Provider Fraud Detection benchmark (inpatient hospitalisation claims).",
+      "ml_usable": true
+    },
+    {
+      "filename": "Train_Outpatientdata.csv",
+      "relative_path": "dataset/Train_Outpatientdata.csv",
+      "size_bytes": 77391090,
+      "extension": ".csv",
+      "sha256": "f532ed7e25f50d6abf3ba89ceeb2a23e2a352792f90d086b13999a561fd23889",
+      "csv": {
+        "row_count": 517737,
+        "col_count": 27,
+        "columns": [
+          "BeneID",
+          "ClaimID",
+          "ClaimStartDt",
+          "ClaimEndDt",
+          "Provider",
+          "InscClaimAmtReimbursed",
+          "AttendingPhysician",
+          "OperatingPhysician",
+          "OtherPhysician",
+          "ClmDiagnosisCode_1",
+          "ClmDiagnosisCode_2",
+          "ClmDiagnosisCode_3",
+          "ClmDiagnosisCode_4",
+          "ClmDiagnosisCode_5",
+          "ClmDiagnosisCode_6",
+          "ClmDiagnosisCode_7",
+          "ClmDiagnosisCode_8",
+          "ClmDiagnosisCode_9",
+          "ClmDiagnosisCode_10",
+          "ClmProcedureCode_1",
+          "ClmProcedureCode_2",
+          "ClmProcedureCode_3",
+          "ClmProcedureCode_4",
+          "ClmProcedureCode_5",
+          "ClmProcedureCode_6",
+          "DeductibleAmtPaid",
+          "ClmAdmitDiagnosisCode"
+        ],
+        "dtypes": {
+          "BeneID": "str",
+          "ClaimID": "str",
+          "ClaimStartDt": "str",
+          "ClaimEndDt": "str",
+          "Provider": "str",
+          "InscClaimAmtReimbursed": "int64",
+          "AttendingPhysician": "str",
+          "OperatingPhysician": "str",
+          "OtherPhysician": "str",
+          "ClmDiagnosisCode_1": "str",
+          "ClmDiagnosisCode_2": "str",
+          "ClmDiagnosisCode_3": "str",
+          "ClmDiagnosisCode_4": "str",
+          "ClmDiagnosisCode_5": "str",
+          "ClmDiagnosisCode_6": "str",
+          "ClmDiagnosisCode_7": "str",
+          "ClmDiagnosisCode_8": "str",
+          "ClmDiagnosisCode_9": "str",
+          "ClmDiagnosisCode_10": "str",
+          "ClmProcedureCode_1": "float64",
+          "ClmProcedureCode_2": "float64",
+          "ClmProcedureCode_3": "float64",
+          "ClmProcedureCode_4": "float64",
+          "ClmProcedureCode_5": "float64",
+          "ClmProcedureCode_6": "float64",
+          "DeductibleAmtPaid": "int64",
+          "ClmAdmitDiagnosisCode": "str"
+        },
+        "missing_counts": {
+          "BeneID": 0,
+          "ClaimID": 0,
+          "ClaimStartDt": 0,
+          "ClaimEndDt": 0,
+          "Provider": 0,
+          "InscClaimAmtReimbursed": 0,
+          "AttendingPhysician": 1396,
+          "OperatingPhysician": 427120,
+          "OtherPhysician": 322691,
+          "ClmDiagnosisCode_1": 10453,
+          "ClmDiagnosisCode_2": 195380,
+          "ClmDiagnosisCode_3": 314480,
+          "ClmDiagnosisCode_4": 392141,
+          "ClmDiagnosisCode_5": 443393,
+          "ClmDiagnosisCode_6": 468981,
+          "ClmDiagnosisCode_7": 484776,
+          "ClmDiagnosisCode_8": 494825,
+          "ClmDiagnosisCode_9": 502899,
+          "ClmDiagnosisCode_10": 516654,
+          "ClmProcedureCode_1": 517575,
+          "ClmProcedureCode_2": 517701,
+          "ClmProcedureCode_3": 517733,
+          "ClmProcedureCode_4": 517735,
+          "ClmProcedureCode_5": 517737,
+          "ClmProcedureCode_6": 517737,
+          "DeductibleAmtPaid": 0,
+          "ClmAdmitDiagnosisCode": 412312
+        },
+        "total_missing": 8093719,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "ClaimStartDt": [
+            "2008-12-12",
+            "2009-12-31"
+          ],
+          "ClaimEndDt": [
+            "2008-12-28",
+            "2009-12-31"
+          ]
+        }
+      },
+      "primary_category": "Health Insurance",
+      "secondary_categories": [
+        "Fraud Detection",
+        "Claim Amount Prediction"
+      ],
+      "provenance": "Medicare Healthcare Provider Fraud Detection benchmark (outpatient claims).",
+      "ml_usable": true
+    },
+    {
+      "filename": "comauto_pos.csv",
+      "relative_path": "dataset/comauto_pos.csv",
+      "size_bytes": 1096456,
+      "extension": ".csv",
+      "sha256": "568a16c666d82e1871658e31ba0280257b846a313c050c6f7eaaaf2d3c009e0b",
+      "csv": {
+        "row_count": 15800,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurLoss_C",
+          "CumPaidLoss_C",
+          "BulkLoss_C",
+          "EarnedPremDIR_C",
+          "EarnedPremCeded_C",
+          "EarnedPremNet_C",
+          "Single",
+          "PostedReserve97_C"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurLoss_C": "int64",
+          "CumPaidLoss_C": "int64",
+          "BulkLoss_C": "int64",
+          "EarnedPremDIR_C": "int64",
+          "EarnedPremCeded_C": "int64",
+          "EarnedPremNet_C": "int64",
+          "Single": "int64",
+          "PostedReserve97_C": "int64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurLoss_C": 0,
+          "CumPaidLoss_C": 0,
+          "BulkLoss_C": 0,
+          "EarnedPremDIR_C": 0,
+          "EarnedPremCeded_C": 0,
+          "EarnedPremNet_C": 0,
+          "Single": 0,
+          "PostedReserve97_C": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1988",
+            "1997"
+          ],
+          "DevelopmentYear": [
+            "1988",
+            "2006"
+          ]
+        }
+      },
+      "primary_category": "Motor Insurance",
+      "secondary_categories": [
+        "Reserve Estimation"
+      ],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Commercial Auto, 1988-1997 accident years).",
+      "ml_usable": true
+    },
+    {
+      "filename": "comauto_pos_98-07.csv",
+      "relative_path": "dataset/comauto_pos_98-07.csv",
+      "size_bytes": 1097152,
+      "extension": ".csv",
+      "sha256": "5012bd4c9048e300669e2f4fc915850449099e159481b4c3349b574f6f00afe1",
+      "csv": {
+        "row_count": 14640,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurredLosses",
+          "CumPaidLoss",
+          "BulkLoss",
+          "EarnedPremDIR",
+          "EarnedPremCeded",
+          "EarnedPremNet",
+          "Single",
+          "PostedReserves2007"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurredLosses": "int64",
+          "CumPaidLoss": "int64",
+          "BulkLoss": "int64",
+          "EarnedPremDIR": "int64",
+          "EarnedPremCeded": "int64",
+          "EarnedPremNet": "int64",
+          "Single": "int64",
+          "PostedReserves2007": "float64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurredLosses": 0,
+          "CumPaidLoss": 0,
+          "BulkLoss": 0,
+          "EarnedPremDIR": 0,
+          "EarnedPremCeded": 0,
+          "EarnedPremNet": 0,
+          "Single": 0,
+          "PostedReserves2007": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1998",
+            "2007"
+          ],
+          "DevelopmentYear": [
+            "1998",
+            "2016"
+          ]
+        }
+      },
+      "primary_category": "Motor Insurance",
+      "secondary_categories": [
+        "Reserve Estimation"
+      ],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Commercial Auto, 1998-2007 accident years).",
+      "ml_usable": true
+    },
+    {
+      "filename": "fraud_oracle.csv",
+      "relative_path": "dataset/fraud_oracle.csv",
+      "size_bytes": 3618564,
+      "extension": ".csv",
+      "sha256": "8b6aa59764ef4f8b058598d3e8f325ef3623f52f4b1cd4ef946baebb5ccfa9a6",
+      "csv": {
+        "row_count": 15420,
+        "col_count": 33,
+        "columns": [
+          "Month",
+          "WeekOfMonth",
+          "DayOfWeek",
+          "Make",
+          "AccidentArea",
+          "DayOfWeekClaimed",
+          "MonthClaimed",
+          "WeekOfMonthClaimed",
+          "Sex",
+          "MaritalStatus",
+          "Age",
+          "Fault",
+          "PolicyType",
+          "VehicleCategory",
+          "VehiclePrice",
+          "FraudFound_P",
+          "PolicyNumber",
+          "RepNumber",
+          "Deductible",
+          "DriverRating",
+          "Days_Policy_Accident",
+          "Days_Policy_Claim",
+          "PastNumberOfClaims",
+          "AgeOfVehicle",
+          "AgeOfPolicyHolder",
+          "PoliceReportFiled",
+          "WitnessPresent",
+          "AgentType",
+          "NumberOfSuppliments",
+          "AddressChange_Claim",
+          "NumberOfCars",
+          "Year",
+          "BasePolicy"
+        ],
+        "dtypes": {
+          "Month": "str",
+          "WeekOfMonth": "int64",
+          "DayOfWeek": "str",
+          "Make": "str",
+          "AccidentArea": "str",
+          "DayOfWeekClaimed": "str",
+          "MonthClaimed": "str",
+          "WeekOfMonthClaimed": "int64",
+          "Sex": "str",
+          "MaritalStatus": "str",
+          "Age": "int64",
+          "Fault": "str",
+          "PolicyType": "str",
+          "VehicleCategory": "str",
+          "VehiclePrice": "str",
+          "FraudFound_P": "int64",
+          "PolicyNumber": "int64",
+          "RepNumber": "int64",
+          "Deductible": "int64",
+          "DriverRating": "int64",
+          "Days_Policy_Accident": "str",
+          "Days_Policy_Claim": "str",
+          "PastNumberOfClaims": "str",
+          "AgeOfVehicle": "str",
+          "AgeOfPolicyHolder": "str",
+          "PoliceReportFiled": "str",
+          "WitnessPresent": "str",
+          "AgentType": "str",
+          "NumberOfSuppliments": "str",
+          "AddressChange_Claim": "str",
+          "NumberOfCars": "str",
+          "Year": "int64",
+          "BasePolicy": "str"
+        },
+        "missing_counts": {
+          "Month": 0,
+          "WeekOfMonth": 0,
+          "DayOfWeek": 0,
+          "Make": 0,
+          "AccidentArea": 0,
+          "DayOfWeekClaimed": 0,
+          "MonthClaimed": 0,
+          "WeekOfMonthClaimed": 0,
+          "Sex": 0,
+          "MaritalStatus": 0,
+          "Age": 0,
+          "Fault": 0,
+          "PolicyType": 0,
+          "VehicleCategory": 0,
+          "VehiclePrice": 0,
+          "FraudFound_P": 0,
+          "PolicyNumber": 0,
+          "RepNumber": 0,
+          "Deductible": 0,
+          "DriverRating": 0,
+          "Days_Policy_Accident": 0,
+          "Days_Policy_Claim": 0,
+          "PastNumberOfClaims": 0,
+          "AgeOfVehicle": 0,
+          "AgeOfPolicyHolder": 0,
+          "PoliceReportFiled": 0,
+          "WitnessPresent": 0,
+          "AgentType": 0,
+          "NumberOfSuppliments": 0,
+          "AddressChange_Claim": 0,
+          "NumberOfCars": 0,
+          "Year": 0,
+          "BasePolicy": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "Month": [
+            "Apr",
+            "Sep"
+          ],
+          "WeekOfMonth": [
+            "1",
+            "5"
+          ],
+          "MonthClaimed": [
+            "0",
+            "Sep"
+          ],
+          "WeekOfMonthClaimed": [
+            "1",
+            "5"
+          ],
+          "Year": [
+            "1994",
+            "1996"
+          ]
+        }
+      },
+      "primary_category": "Motor Insurance",
+      "secondary_categories": [
+        "Fraud Detection"
+      ],
+      "provenance": "Public benchmark vehicle insurance fraud dataset (Angoss/Oracle auto claims, 1994-1996); exact upstream license unverified in workspace.",
+      "ml_usable": true
+    },
+    {
+      "filename": "insurance_claims.csv",
+      "relative_path": "dataset/insurance_claims.csv",
+      "size_bytes": 266964,
+      "extension": ".csv",
+      "sha256": "be11b9370c0cda353a4519832803d07bb90a494e91dfd9d56a85aa4093ba5378",
+      "csv": {
+        "row_count": 1000,
+        "col_count": 40,
+        "columns": [
+          "months_as_customer",
+          "age",
+          "policy_number",
+          "policy_bind_date",
+          "policy_state",
+          "policy_csl",
+          "policy_deductable",
+          "policy_annual_premium",
+          "umbrella_limit",
+          "insured_zip",
+          "insured_sex",
+          "insured_education_level",
+          "insured_occupation",
+          "insured_hobbies",
+          "insured_relationship",
+          "capital-gains",
+          "capital-loss",
+          "incident_date",
+          "incident_type",
+          "collision_type",
+          "incident_severity",
+          "authorities_contacted",
+          "incident_state",
+          "incident_city",
+          "incident_location",
+          "incident_hour_of_the_day",
+          "number_of_vehicles_involved",
+          "property_damage",
+          "bodily_injuries",
+          "witnesses",
+          "police_report_available",
+          "total_claim_amount",
+          "injury_claim",
+          "property_claim",
+          "vehicle_claim",
+          "auto_make",
+          "auto_model",
+          "auto_year",
+          "fraud_reported",
+          "_c39"
+        ],
+        "dtypes": {
+          "months_as_customer": "int64",
+          "age": "int64",
+          "policy_number": "int64",
+          "policy_bind_date": "str",
+          "policy_state": "str",
+          "policy_csl": "str",
+          "policy_deductable": "int64",
+          "policy_annual_premium": "float64",
+          "umbrella_limit": "int64",
+          "insured_zip": "int64",
+          "insured_sex": "str",
+          "insured_education_level": "str",
+          "insured_occupation": "str",
+          "insured_hobbies": "str",
+          "insured_relationship": "str",
+          "capital-gains": "int64",
+          "capital-loss": "int64",
+          "incident_date": "str",
+          "incident_type": "str",
+          "collision_type": "str",
+          "incident_severity": "str",
+          "authorities_contacted": "str",
+          "incident_state": "str",
+          "incident_city": "str",
+          "incident_location": "str",
+          "incident_hour_of_the_day": "int64",
+          "number_of_vehicles_involved": "int64",
+          "property_damage": "str",
+          "bodily_injuries": "int64",
+          "witnesses": "int64",
+          "police_report_available": "str",
+          "total_claim_amount": "int64",
+          "injury_claim": "int64",
+          "property_claim": "int64",
+          "vehicle_claim": "int64",
+          "auto_make": "str",
+          "auto_model": "str",
+          "auto_year": "int64",
+          "fraud_reported": "str",
+          "_c39": "float64"
+        },
+        "missing_counts": {
+          "months_as_customer": 0,
+          "age": 0,
+          "policy_number": 0,
+          "policy_bind_date": 0,
+          "policy_state": 0,
+          "policy_csl": 0,
+          "policy_deductable": 0,
+          "policy_annual_premium": 0,
+          "umbrella_limit": 0,
+          "insured_zip": 0,
+          "insured_sex": 0,
+          "insured_education_level": 0,
+          "insured_occupation": 0,
+          "insured_hobbies": 0,
+          "insured_relationship": 0,
+          "capital-gains": 0,
+          "capital-loss": 0,
+          "incident_date": 0,
+          "incident_type": 0,
+          "collision_type": 0,
+          "incident_severity": 0,
+          "authorities_contacted": 91,
+          "incident_state": 0,
+          "incident_city": 0,
+          "incident_location": 0,
+          "incident_hour_of_the_day": 0,
+          "number_of_vehicles_involved": 0,
+          "property_damage": 0,
+          "bodily_injuries": 0,
+          "witnesses": 0,
+          "police_report_available": 0,
+          "total_claim_amount": 0,
+          "injury_claim": 0,
+          "property_claim": 0,
+          "vehicle_claim": 0,
+          "auto_make": 0,
+          "auto_model": 0,
+          "auto_year": 0,
+          "fraud_reported": 0,
+          "_c39": 1000
+        },
+        "total_missing": 1091,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "months_as_customer": [
+            "0",
+            "479"
+          ],
+          "policy_bind_date": [
+            "1990-01-08",
+            "2015-02-22"
+          ],
+          "incident_date": [
+            "2015-01-01",
+            "2015-03-01"
+          ],
+          "auto_year": [
+            "1995",
+            "2015"
+          ]
+        }
+      },
+      "primary_category": "Motor Insurance",
+      "secondary_categories": [
+        "Fraud Detection",
+        "Claim Amount Prediction"
+      ],
+      "provenance": "Public benchmark auto insurance claims dataset (2015 incident dates, US states); exact upstream license unverified in workspace.",
+      "ml_usable": true
+    },
+    {
+      "filename": "medmal_pos.csv",
+      "relative_path": "dataset/medmal_pos.csv",
+      "size_bytes": 243780,
+      "extension": ".csv",
+      "sha256": "9a5f8cbda1ba1556a22127837212c40c884ebb93cf91292ab7e94ba48c958d63",
+      "csv": {
+        "row_count": 3400,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurLoss_F2",
+          "CumPaidLoss_F2",
+          "BulkLoss_F2",
+          "EarnedPremDIR_F2",
+          "EarnedPremCeded_F2",
+          "EarnedPremNet_F2",
+          "Single",
+          "PostedReserve97_F2"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurLoss_F2": "int64",
+          "CumPaidLoss_F2": "int64",
+          "BulkLoss_F2": "int64",
+          "EarnedPremDIR_F2": "int64",
+          "EarnedPremCeded_F2": "int64",
+          "EarnedPremNet_F2": "int64",
+          "Single": "int64",
+          "PostedReserve97_F2": "int64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurLoss_F2": 0,
+          "CumPaidLoss_F2": 0,
+          "BulkLoss_F2": 0,
+          "EarnedPremDIR_F2": 0,
+          "EarnedPremCeded_F2": 0,
+          "EarnedPremNet_F2": 0,
+          "Single": 0,
+          "PostedReserve97_F2": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1988",
+            "1997"
+          ],
+          "DevelopmentYear": [
+            "1988",
+            "2006"
+          ]
+        }
+      },
+      "primary_category": "Reserve Estimation",
+      "secondary_categories": [],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Medical Malpractice, 1988-1997 accident years).",
+      "ml_usable": true
+    },
+    {
+      "filename": "medmal_pos_98-07.csv",
+      "relative_path": "dataset/medmal_pos_98-07.csv",
+      "size_bytes": 246302,
+      "extension": ".csv",
+      "sha256": "50ea237914797562661b82996765e40b1fd09784a63130463bbd4972f74dbba3",
+      "csv": {
+        "row_count": 3290,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurredLosses",
+          "CumPaidLoss",
+          "BulkLoss",
+          "EarnedPremDIR",
+          "EarnedPremCeded",
+          "EarnedPremNet",
+          "Single",
+          "PostedReserves2007"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurredLosses": "int64",
+          "CumPaidLoss": "int64",
+          "BulkLoss": "int64",
+          "EarnedPremDIR": "int64",
+          "EarnedPremCeded": "int64",
+          "EarnedPremNet": "int64",
+          "Single": "int64",
+          "PostedReserves2007": "float64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurredLosses": 0,
+          "CumPaidLoss": 0,
+          "BulkLoss": 0,
+          "EarnedPremDIR": 0,
+          "EarnedPremCeded": 0,
+          "EarnedPremNet": 0,
+          "Single": 0,
+          "PostedReserves2007": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1998",
+            "2007"
+          ],
+          "DevelopmentYear": [
+            "1998",
+            "2016"
+          ]
+        }
+      },
+      "primary_category": "Reserve Estimation",
+      "secondary_categories": [],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Medical Malpractice, 1998-2007 accident years).",
+      "ml_usable": true
+    },
+    {
+      "filename": "othliab_pos.csv",
+      "relative_path": "dataset/othliab_pos.csv",
+      "size_bytes": 1626377,
+      "extension": ".csv",
+      "sha256": "31e7e63091611e2b3e97ee0f30c1e366873147e49abbea6d70ba3cb71301afdd",
+      "csv": {
+        "row_count": 23900,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurLoss_h1",
+          "CumPaidLoss_h1",
+          "BulkLoss_h1",
+          "EarnedPremDIR_h1",
+          "EarnedPremCeded_h1",
+          "EarnedPremNet_h1",
+          "Single",
+          "PostedReserve97_h1"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurLoss_h1": "int64",
+          "CumPaidLoss_h1": "int64",
+          "BulkLoss_h1": "int64",
+          "EarnedPremDIR_h1": "int64",
+          "EarnedPremCeded_h1": "int64",
+          "EarnedPremNet_h1": "int64",
+          "Single": "int64",
+          "PostedReserve97_h1": "int64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurLoss_h1": 0,
+          "CumPaidLoss_h1": 0,
+          "BulkLoss_h1": 0,
+          "EarnedPremDIR_h1": 0,
+          "EarnedPremCeded_h1": 0,
+          "EarnedPremNet_h1": 0,
+          "Single": 0,
+          "PostedReserve97_h1": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1988",
+            "1997"
+          ],
+          "DevelopmentYear": [
+            "1988",
+            "2006"
+          ]
+        }
+      },
+      "primary_category": "Reserve Estimation",
+      "secondary_categories": [],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Other Liability, 1988-1997 accident years).",
+      "ml_usable": true
+    },
+    {
+      "filename": "othliab_pos_98-07.csv",
+      "relative_path": "dataset/othliab_pos_98-07.csv",
+      "size_bytes": 1609342,
+      "extension": ".csv",
+      "sha256": "f514136de4be7b5ac114346709c309cd2464861e9fbb683051849f9fa6eadc50",
+      "csv": {
+        "row_count": 22020,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurredLosses",
+          "CumPaidLoss",
+          "BulkLoss",
+          "EarnedPremDIR",
+          "EarnedPremCeded",
+          "EarnedPremNet",
+          "Single",
+          "PostedReserves2007"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurredLosses": "int64",
+          "CumPaidLoss": "int64",
+          "BulkLoss": "int64",
+          "EarnedPremDIR": "int64",
+          "EarnedPremCeded": "int64",
+          "EarnedPremNet": "int64",
+          "Single": "int64",
+          "PostedReserves2007": "float64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurredLosses": 0,
+          "CumPaidLoss": 0,
+          "BulkLoss": 0,
+          "EarnedPremDIR": 0,
+          "EarnedPremCeded": 0,
+          "EarnedPremNet": 0,
+          "Single": 0,
+          "PostedReserves2007": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1998",
+            "2007"
+          ],
+          "DevelopmentYear": [
+            "1998",
+            "2016"
+          ]
+        }
+      },
+      "primary_category": "Reserve Estimation",
+      "secondary_categories": [],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Other Liability, 1998-2007 accident years).",
+      "ml_usable": true
+    },
+    {
+      "filename": "ppauto_pos.csv",
+      "relative_path": "dataset/ppauto_pos.csv",
+      "size_bytes": 1046587,
+      "extension": ".csv",
+      "sha256": "d8d06ffbeaba7e6ce896a70417ef58fbc9840b71caffcbe488fb58fa59536ec9",
+      "csv": {
+        "row_count": 14600,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurLoss_B",
+          "CumPaidLoss_B",
+          "BulkLoss_B",
+          "EarnedPremDIR_B",
+          "EarnedPremCeded_B",
+          "EarnedPremNet_B",
+          "Single",
+          "PostedReserve97_B"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurLoss_B": "int64",
+          "CumPaidLoss_B": "int64",
+          "BulkLoss_B": "int64",
+          "EarnedPremDIR_B": "int64",
+          "EarnedPremCeded_B": "int64",
+          "EarnedPremNet_B": "int64",
+          "Single": "int64",
+          "PostedReserve97_B": "int64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurLoss_B": 0,
+          "CumPaidLoss_B": 0,
+          "BulkLoss_B": 0,
+          "EarnedPremDIR_B": 0,
+          "EarnedPremCeded_B": 0,
+          "EarnedPremNet_B": 0,
+          "Single": 0,
+          "PostedReserve97_B": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1988",
+            "1997"
+          ],
+          "DevelopmentYear": [
+            "1988",
+            "2006"
+          ]
+        }
+      },
+      "primary_category": "Motor Insurance",
+      "secondary_categories": [
+        "Reserve Estimation"
+      ],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Private Passenger Auto, 1988-1997 accident years).",
+      "ml_usable": true
+    },
+    {
+      "filename": "ppauto_pos98-07 (1).csv",
+      "relative_path": "dataset/ppauto_pos98-07 (1).csv",
+      "size_bytes": 1026762,
+      "extension": ".csv",
+      "sha256": "6e838f1e44c67218133ef1c8e28ca2b34b9f21ba4ee94de408c412638f798d96",
+      "csv": {
+        "row_count": 13250,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurredLosses",
+          "CumPaidLoss",
+          "BulkLoss",
+          "EarnedPremDIR",
+          "EarnedPremCeded",
+          "EarnedPremNet",
+          "Single",
+          "PostedReserves2007"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurredLosses": "int64",
+          "CumPaidLoss": "int64",
+          "BulkLoss": "int64",
+          "EarnedPremDIR": "int64",
+          "EarnedPremCeded": "int64",
+          "EarnedPremNet": "int64",
+          "Single": "int64",
+          "PostedReserves2007": "float64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurredLosses": 0,
+          "CumPaidLoss": 0,
+          "BulkLoss": 0,
+          "EarnedPremDIR": 0,
+          "EarnedPremCeded": 0,
+          "EarnedPremNet": 0,
+          "Single": 0,
+          "PostedReserves2007": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1998",
+            "2007"
+          ],
+          "DevelopmentYear": [
+            "1998",
+            "2016"
+          ]
+        }
+      },
+      "primary_category": "Motor Insurance",
+      "secondary_categories": [
+        "Reserve Estimation"
+      ],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Private Passenger Auto, 1998-2007 accident years).",
+      "ml_usable": true
+    },
+    {
+      "filename": "prodliab_pos.csv",
+      "relative_path": "dataset/prodliab_pos.csv",
+      "size_bytes": 453580,
+      "extension": ".csv",
+      "sha256": "73cf0b4ca7801dd43687ed4ed2efa4d346f327db10dc849ef2f8f8d6616ea7f1",
+      "csv": {
+        "row_count": 7000,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurLoss_R1",
+          "CumPaidLoss_R1",
+          "BulkLoss_R1",
+          "EarnedPremDIR_R1",
+          "EarnedPremCeded_R1",
+          "EarnedPremNet_R1",
+          "Single",
+          "PostedReserve97_R1"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurLoss_R1": "int64",
+          "CumPaidLoss_R1": "int64",
+          "BulkLoss_R1": "int64",
+          "EarnedPremDIR_R1": "int64",
+          "EarnedPremCeded_R1": "int64",
+          "EarnedPremNet_R1": "int64",
+          "Single": "int64",
+          "PostedReserve97_R1": "int64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurLoss_R1": 0,
+          "CumPaidLoss_R1": 0,
+          "BulkLoss_R1": 0,
+          "EarnedPremDIR_R1": 0,
+          "EarnedPremCeded_R1": 0,
+          "EarnedPremNet_R1": 0,
+          "Single": 0,
+          "PostedReserve97_R1": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1988",
+            "1997"
+          ],
+          "DevelopmentYear": [
+            "1988",
+            "2006"
+          ]
+        }
+      },
+      "primary_category": "Reserve Estimation",
+      "secondary_categories": [],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Product Liability, 1988-1997 accident years).",
+      "ml_usable": true
+    },
+    {
+      "filename": "prodliab_pos_98-07.csv",
+      "relative_path": "dataset/prodliab_pos_98-07.csv",
+      "size_bytes": 430765,
+      "extension": ".csv",
+      "sha256": "f1070b5a95658bfeb6719fdf4ffdabc8b7e3f97771cdb4b3f503eb7d6e486f01",
+      "csv": {
+        "row_count": 6350,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurredLosses",
+          "CumPaidLoss",
+          "BulkLoss",
+          "EarnedPremDIR",
+          "EarnedPremCeded",
+          "EarnedPremNet",
+          "Single",
+          "PostedReserves2007"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurredLosses": "int64",
+          "CumPaidLoss": "int64",
+          "BulkLoss": "int64",
+          "EarnedPremDIR": "int64",
+          "EarnedPremCeded": "int64",
+          "EarnedPremNet": "int64",
+          "Single": "int64",
+          "PostedReserves2007": "float64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurredLosses": 0,
+          "CumPaidLoss": 0,
+          "BulkLoss": 0,
+          "EarnedPremDIR": 0,
+          "EarnedPremCeded": 0,
+          "EarnedPremNet": 0,
+          "Single": 0,
+          "PostedReserves2007": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1998",
+            "2007"
+          ],
+          "DevelopmentYear": [
+            "1998",
+            "2016"
+          ]
+        }
+      },
+      "primary_category": "Reserve Estimation",
+      "secondary_categories": [],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Product Liability, 1998-2007 accident years).",
+      "ml_usable": true
+    },
+    {
+      "filename": "wkcomp_pos.csv",
+      "relative_path": "dataset/wkcomp_pos.csv",
+      "size_bytes": 926241,
+      "extension": ".csv",
+      "sha256": "4c2e23e3dd0edb2a1f3b3434252fa7f19c7bf62c862575c9b0bb87c3ff8606f2",
+      "csv": {
+        "row_count": 13200,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurLoss_D",
+          "CumPaidLoss_D",
+          "BulkLoss_D",
+          "EarnedPremDIR_D",
+          "EarnedPremCeded_D",
+          "EarnedPremNet_D",
+          "Single",
+          "PostedReserve97_D"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurLoss_D": "int64",
+          "CumPaidLoss_D": "int64",
+          "BulkLoss_D": "int64",
+          "EarnedPremDIR_D": "int64",
+          "EarnedPremCeded_D": "int64",
+          "EarnedPremNet_D": "int64",
+          "Single": "int64",
+          "PostedReserve97_D": "int64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurLoss_D": 0,
+          "CumPaidLoss_D": 0,
+          "BulkLoss_D": 0,
+          "EarnedPremDIR_D": 0,
+          "EarnedPremCeded_D": 0,
+          "EarnedPremNet_D": 0,
+          "Single": 0,
+          "PostedReserve97_D": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1988",
+            "1997"
+          ],
+          "DevelopmentYear": [
+            "1988",
+            "2006"
+          ]
+        }
+      },
+      "primary_category": "Reserve Estimation",
+      "secondary_categories": [],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Workers Compensation, 1988-1997 accident years). Not motor/health/life.",
+      "ml_usable": true
+    },
+    {
+      "filename": "wkcomp_pos_98-07.csv",
+      "relative_path": "dataset/wkcomp_pos_98-07.csv",
+      "size_bytes": 907835,
+      "extension": ".csv",
+      "sha256": "8d0b02bed0939e932f9078f65266e9a398f580f90e5227cde053dd5b520affef",
+      "csv": {
+        "row_count": 12100,
+        "col_count": 13,
+        "columns": [
+          "GRCODE",
+          "GRNAME",
+          "AccidentYear",
+          "DevelopmentYear",
+          "DevelopmentLag",
+          "IncurredLosses",
+          "CumPaidLoss",
+          "BulkLoss",
+          "EarnedPremDIR",
+          "EarnedPremCeded",
+          "EarnedPremNet",
+          "Single",
+          "PostedReserves2007"
+        ],
+        "dtypes": {
+          "GRCODE": "int64",
+          "GRNAME": "str",
+          "AccidentYear": "int64",
+          "DevelopmentYear": "int64",
+          "DevelopmentLag": "int64",
+          "IncurredLosses": "int64",
+          "CumPaidLoss": "int64",
+          "BulkLoss": "int64",
+          "EarnedPremDIR": "int64",
+          "EarnedPremCeded": "int64",
+          "EarnedPremNet": "int64",
+          "Single": "int64",
+          "PostedReserves2007": "float64"
+        },
+        "missing_counts": {
+          "GRCODE": 0,
+          "GRNAME": 0,
+          "AccidentYear": 0,
+          "DevelopmentYear": 0,
+          "DevelopmentLag": 0,
+          "IncurredLosses": 0,
+          "CumPaidLoss": 0,
+          "BulkLoss": 0,
+          "EarnedPremDIR": 0,
+          "EarnedPremCeded": 0,
+          "EarnedPremNet": 0,
+          "Single": 0,
+          "PostedReserves2007": 0
+        },
+        "total_missing": 0,
+        "duplicate_rows": 0,
+        "date_or_year_ranges": {
+          "AccidentYear": [
+            "1998",
+            "2007"
+          ],
+          "DevelopmentYear": [
+            "1998",
+            "2016"
+          ]
+        }
+      },
+      "primary_category": "Reserve Estimation",
+      "secondary_categories": [],
+      "provenance": "CAS Loss Reserve Database (NAIC Schedule P Workers Compensation, 1998-2007 accident years). Not motor/health/life.",
+      "ml_usable": true
+    }
+  ],
+  "pair_comparisons": [
+    {
+      "file_a": "ppauto_pos.csv",
+      "file_b": "ppauto_pos98-07 (1).csv",
+      "same_sha256": false,
+      "same_schema": false,
+      "rows_a": 14600,
+      "rows_b": 13250,
+      "exact_dataframe_equal": false,
+      "year_range_a": {
+        "AccidentYear": [
+          "1988",
+          "1997"
+        ],
+        "DevelopmentYear": [
+          "1988",
+          "2006"
+        ]
+      },
+      "year_range_b": {
+        "AccidentYear": [
+          "1998",
+          "2007"
+        ],
+        "DevelopmentYear": [
+          "1998",
+          "2016"
+        ]
+      }
+    },
+    {
+      "file_a": "comauto_pos.csv",
+      "file_b": "comauto_pos_98-07.csv",
+      "same_sha256": false,
+      "same_schema": false,
+      "rows_a": 15800,
+      "rows_b": 14640,
+      "exact_dataframe_equal": false,
+      "year_range_a": {
+        "AccidentYear": [
+          "1988",
+          "1997"
+        ],
+        "DevelopmentYear": [
+          "1988",
+          "2006"
+        ]
+      },
+      "year_range_b": {
+        "AccidentYear": [
+          "1998",
+          "2007"
+        ],
+        "DevelopmentYear": [
+          "1998",
+          "2016"
+        ]
+      }
+    },
+    {
+      "file_a": "wkcomp_pos.csv",
+      "file_b": "wkcomp_pos_98-07.csv",
+      "same_sha256": false,
+      "same_schema": false,
+      "rows_a": 13200,
+      "rows_b": 12100,
+      "exact_dataframe_equal": false,
+      "year_range_a": {
+        "AccidentYear": [
+          "1988",
+          "1997"
+        ],
+        "DevelopmentYear": [
+          "1988",
+          "2006"
+        ]
+      },
+      "year_range_b": {
+        "AccidentYear": [
+          "1998",
+          "2007"
+        ],
+        "DevelopmentYear": [
+          "1998",
+          "2016"
+        ]
+      }
+    },
+    {
+      "file_a": "medmal_pos.csv",
+      "file_b": "medmal_pos_98-07.csv",
+      "same_sha256": false,
+      "same_schema": false,
+      "rows_a": 3400,
+      "rows_b": 3290,
+      "exact_dataframe_equal": false,
+      "year_range_a": {
+        "AccidentYear": [
+          "1988",
+          "1997"
+        ],
+        "DevelopmentYear": [
+          "1988",
+          "2006"
+        ]
+      },
+      "year_range_b": {
+        "AccidentYear": [
+          "1998",
+          "2007"
+        ],
+        "DevelopmentYear": [
+          "1998",
+          "2016"
+        ]
+      }
+    },
+    {
+      "file_a": "prodliab_pos.csv",
+      "file_b": "prodliab_pos_98-07.csv",
+      "same_sha256": false,
+      "same_schema": false,
+      "rows_a": 7000,
+      "rows_b": 6350,
+      "exact_dataframe_equal": false,
+      "year_range_a": {
+        "AccidentYear": [
+          "1988",
+          "1997"
+        ],
+        "DevelopmentYear": [
+          "1988",
+          "2006"
+        ]
+      },
+      "year_range_b": {
+        "AccidentYear": [
+          "1998",
+          "2007"
+        ],
+        "DevelopmentYear": [
+          "1998",
+          "2016"
+        ]
+      }
+    },
+    {
+      "file_a": "othliab_pos.csv",
+      "file_b": "othliab_pos_98-07.csv",
+      "same_sha256": false,
+      "same_schema": false,
+      "rows_a": 23900,
+      "rows_b": 22020,
+      "exact_dataframe_equal": false,
+      "year_range_a": {
+        "AccidentYear": [
+          "1988",
+          "1997"
+        ],
+        "DevelopmentYear": [
+          "1988",
+          "2006"
+        ]
+      },
+      "year_range_b": {
+        "AccidentYear": [
+          "1998",
+          "2007"
+        ],
+        "DevelopmentYear": [
+          "1998",
+          "2016"
+        ]
+      }
+    }
+  ],
+  "health_relationships": {
+    "train_providers": 5410,
+    "train_unique_providers": 5410,
+    "potential_fraud_counts": {
+      "No": 4904,
+      "Yes": 506
+    },
+    "beneficiary_unique_ids": 138556,
+    "inpatient_unique_claims": 40474,
+    "outpatient_unique_claims": 517737,
+    "overlap_claim_ids_inp_outp": 0,
+    "inp_providers_not_in_train": 0,
+    "outp_providers_not_in_train": 0,
+    "train_providers_with_no_claims": 0,
+    "inp_benes_not_in_bene_table": 0,
+    "outp_benes_not_in_bene_table": 0
+  }
+}

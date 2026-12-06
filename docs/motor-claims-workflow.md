@@ -1,0 +1,6 @@
+# AutoInsure AI — Motor Claims Officer Workflow
+
+1. **Workspace Aggregation:** `GET /api/v1/staff/motor/claims/{claim_id}/assessment` loads Claim Overview, Vehicle Info, Policy Info (including `valid_on_incident_date`), Incident Details, Documents & PaddleOCR extractions, ML Prediction/Fraud/Reserve outputs, Fraud Investigation findings (if any), Financial Summary, and Assessment History.
+2. **Drafting:** `POST /api/v1/staff/motor/claims/{claim_id}/assessment/draft` and `PATCH /api/v1/staff/motor/assessments/{assessment_id}/draft` save/update `DRAFT` assessments and per-section review statuses (`document_review`, `claim_review`, `policy_coverage_review`, `ml_assessment_review`, `fraud_investigation_review`).
+3. **Formal Submission:** `POST /api/v1/staff/motor/assessments/{assessment_id}/submit` requires `confirm_submission = true`, validates mandatory summary/findings, locks status as `SUBMITTED`, records `MotorClaimAssessmentEvent` + `StaffAuditLog`, and notifies supervisors.
+4. **Amendments & Supervisor Return:** Submitted assessments cannot be silently edited (`409 IMMUTABLE_ASSESSMENT`). Corrections create `MotorClaimAssessmentAmendment` records. Supervisors may return a `SUBMITTED` assessment to `RETURNED_FOR_REVISION` via `POST /api/v1/admin/motor/assessments/{assessment_id}/return` with a documented reason.

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FraudInvestigationWorkspace } from "@/components/staff/FraudInvestigationWorkspace";
 import { apiRequest, ApiClientError } from "@/lib/api";
 import { formatPaiseINR } from "@/lib/formatters";
 import type {
@@ -515,6 +516,8 @@ export function StaffFraudSection({ canInvestigate }: { canInvestigate: boolean 
         </AlertDescription>
       </Alert>
       {msg && <Alert><AlertDescription>{msg}</AlertDescription></Alert>}
+
+      <FraudInvestigationWorkspace canInvestigate={canInvestigate} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

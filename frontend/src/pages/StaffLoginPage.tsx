@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiRequest, ApiClientError } from "@/lib/api";
+import { mapSupabaseSignInError } from "@/lib/authErrors";
 import { isSupabaseConfigured } from "@/lib/env";
 import { getRoleDashboardPath, isStaffRole } from "@/lib/roles";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -66,7 +67,9 @@ export function StaffLoginPage() {
     turnstileRef.current?.reset();
 
     if (error) {
-      setErrorMessage("Invalid employee credentials or account not verified.");
+      setErrorMessage(
+        mapSupabaseSignInError(error, "Invalid employee credentials or account not verified.")
+      );
       return;
     }
 

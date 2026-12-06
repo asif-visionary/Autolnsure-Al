@@ -1,12 +1,22 @@
 """FastAPI routes for the Admin Portal (/api/v1/admin/*) and Super Admin Portal (/api/v1/super-admin/*)."""
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.modules.admin.reporting_schemas import (
+    AdminClaimsReportListResponse,
+    AdminDecisionsReportResponse,
+    AdminReportsOverviewResponse,
+    AdminSettlementsReportResponse,
+    AdminStatusDistributionResponse,
+    AdminSubmissionTrendsResponse,
+)
+from app.modules.admin.reporting_service import AdminReportingService
 from app.modules.admin.schemas import (
     AdminAnnouncementCreateRequest,
     AdminAnnouncementItem,
@@ -340,3 +350,159 @@ async def get_admin_staff_workload(
     db: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
     return await StaffAssignmentService(db).get_staff_workload()
+
+
+# ---------------------------------------------------------------------------
+# ADMIN OPERATIONS MONITORING & CLAIM REPORTING (/api/v1/admin/reports/*)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/admin/reports/overview", response_model=AdminReportsOverviewResponse)
+async def get_admin_reports_overview(
+    insurance_type: str | None = Query(default=None),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage", "reports.read")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminReportsOverviewResponse:
+    return await AdminReportingService(db).get_overview(
+        insurance_type=insurance_type,
+        date_from=date_from,
+        date_to=date_to,
+    )
+
+
+@router.get("/admin/reports/claims", response_model=AdminClaimsReportListResponse)
+async def list_admin_claim_reports(
+    insurance_type: str | None = Query(default=None),
+    claim_status: str | None = Query(default=None),
+    assignment_status: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    sort: str = Query(default="newest"),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=200),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage", "reports.read")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminClaimsReportListResponse:
+    return await AdminReportingService(db).list_claims(
+        insurance_type=insurance_type,
+        claim_status=claim_status,
+        assignment_status=assignment_status,
+        search=search,
+        date_from=date_from,
+        date_to=date_to,
+        sort=sort,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get("/admin/reports/status-distribution", response_model=AdminStatusDistributionResponse)
+async def get_admin_status_distribution(
+    insurance_type: str | None = Query(default=None),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage", "reports.read")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminStatusDistributionResponse:
+    return await AdminReportingService(db).get_status_distribution(
+        insurance_type=insurance_type,
+        date_from=date_from,
+        date_to=date_to,
+    )
+
+
+@router.get("/admin/reports/submission-trends", response_model=AdminSubmissionTrendsResponse)
+async def get_admin_submission_trends(
+    granularity: str = Query(default="daily"),
+    insurance_type: str | None = Query(default=None),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage", "reports.read")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminSubmissionTrendsResponse:
+    return await AdminReportingService(db).get_submission_trends(
+        granularity=granularity,
+        insurance_type=insurance_type,
+        date_from=date_from,
+        date_to=date_to,
+    )
+
+
+@router.get("/admin/reports/pending", response_model=AdminClaimsReportListResponse)
+async def get_admin_pending_claims_report(
+    insurance_type: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=200),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage", "reports.read")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminClaimsReportListResponse:
+    return await AdminReportingService(db).list_pending_claims(
+        insurance_type=insurance_type,
+        search=search,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get("/admin/reports/decisions", response_model=AdminDecisionsReportResponse)
+async def get_admin_decisions_report(
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=200),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage", "reports.read")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminDecisionsReportResponse:
+    return await AdminReportingService(db).get_decisions_report(
+        date_from=date_from,
+        date_to=date_to,
+        limit=limit,
+    )
+
+
+@router.get("/admin/reports/settlements", response_model=AdminSettlementsReportResponse)
+async def get_admin_settlements_report(
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=200),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage", "reports.read")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminSettlementsReportResponse:
+    return await AdminReportingService(db).get_settlements_report(
+        date_from=date_from,
+        date_to=date_to,
+        limit=limit,
+    )
+
+
+@router.get("/admin/reports/claims/export")
+async def export_admin_claims_csv(
+    insurance_type: str | None = Query(default=None),
+    claim_status: str | None = Query(default=None),
+    assignment_status: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage", "reports.read")),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    csv_text = await AdminReportingService(db).export_claims_csv(
+        staff,
+        insurance_type=insurance_type,
+        claim_status=claim_status,
+        assignment_status=assignment_status,
+        search=search,
+        date_from=date_from,
+        date_to=date_to,
+    )
+    return Response(
+        content=csv_text,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="admin-claims-report.csv"',
+            "Cache-Control": "no-store",
+        },
+    )

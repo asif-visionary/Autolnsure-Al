@@ -99,3 +99,14 @@ AutoInsure AI/
 - **Output Directory:** `frontend/dist`
 - **Python Serverless Entry:** `api/index.py` (restores `/api/*` paths rewritten by Vercel)
 - **Required Production Env Vars (`APP_ENV=production`):** `DATABASE_URL` (or `DB_*`), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_ORIGINS`, `POLICY_REF_HMAC_KEY`, `POLICY_REF_ENCRYPTION_KEY`, `AVATAR_STORAGE_BACKEND=supabase_storage`, `AVATAR_SIGNING_SECRET`, `DOCUMENT_STORAGE_BACKEND=supabase_storage`, `DOCUMENT_SIGNING_SECRET`, `INTERNAL_SERVICE_TOKEN`.
+
+## Development Role-Based Demo Accounts
+
+- **Seeder Script:** `scripts/seed_demo_accounts.py` (dev/local/test only; strictly blocked in `production` / `staging`).
+- **Role Coverage (14 accounts):** 4 Customers (`customer`), 8 Staff (`claims_officer`, `underwriter`, `document_verifier`, `fraud_investigator`, `customer_support`, `finance_manager`, `operations_supervisor`, and Authorised Reviewer mapped to `claims_officer` with elevated `claims_authority_limit_paise`), 1 Admin (`admin`), and 1 Super Admin (`super_admin`).
+- **Usage:** Set `ENABLE_DEMO_ACCOUNTS=true` and configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `DATABASE_URL` in `backend/.env`, then run:
+  ```powershell
+  $env:ENABLE_DEMO_ACCOUNTS="true"
+  backend\.venv\Scripts\python.exe scripts/seed_demo_accounts.py --confirm-seed
+  ```
+- **Security:** Generated credentials are written only to git-ignored `default_credentials.txt` (template in `default_credentials.example.txt`). Never commit `default_credentials.txt` or provision demo accounts in production. Use `--repair-passwords` (or `DEMO_*_PASSWORD` env overrides) for rotation.

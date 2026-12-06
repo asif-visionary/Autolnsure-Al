@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Lock } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
+import { AdminReportsWorkspace } from "@/components/admin/AdminReportsWorkspace";
 import {
   AdminAIOperationsWorkspace,
   AdminAssignmentsWorkspace,
@@ -20,7 +21,6 @@ import {
   StaffDocumentsSection,
   StaffFinanceSection,
   StaffNotificationsSection,
-  StaffSupervisorReportsSection,
 } from "@/components/staff/StaffSecondaryWorkspaces";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
@@ -110,7 +110,7 @@ export function AdminPortalPage({ defaultSection = "overview" }: { defaultSectio
       case "finance":
         return <StaffFinanceSection canApproveRefunds={true} />;
       case "analytics":
-        return <StaffSupervisorReportsSection />;
+        return <AdminReportsWorkspace globalSearch={globalSearch} />;
       case "notifications":
         return <StaffNotificationsSection />;
       case "settings":

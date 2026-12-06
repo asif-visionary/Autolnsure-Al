@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   HelpCircle,
@@ -46,6 +47,7 @@ export function StaffLayout({
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem("autoinsure_staff_sidebar_collapsed") === "true";
@@ -74,6 +76,40 @@ export function StaffLayout({
   const permissions = new Set(staffProfile?.permissions ?? []);
   const visibleItems = STAFF_SIDEBAR_ITEMS.filter(
     (item) => !item.requiredPermission || permissions.has(item.requiredPermission)
+  ).map((item) => ({
+    ...item,
+    children: item.children?.filter(
+      (child) => !child.requiredPermission || permissions.has(child.requiredPermission)
+    ),
+  }));
+
+  useEffect(() => {
+    setExpandedGroups((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const item of STAFF_SIDEBAR_ITEMS) {
+        if (
+          item.children?.some((c) => location.pathname === c.to) &&
+          next[item.key] !== true
+        ) {
+          next[item.key] = true;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [location.pathname]);
+
+  const toggleGroup = (key: string) => {
+    setExpandedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const isItemPathActive = (to: string) =>
+    location.pathname === to ||
+    (to === "/staff/documents/verification" && location.pathname === "/staff/documents");
+
+  const activeParent = visibleItems.find((item) =>
+    item.children?.some((c) => isItemPathActive(c.to))
   );
 
   const handleLogout = async () => {
@@ -136,23 +172,71 @@ export function StaffLayout({
           <nav aria-label="Staff Portal Navigation" className="flex-1 space-y-1 overflow-y-auto p-2.5">
             {visibleItems.map((item) => {
               const Icon = item.icon;
-              const active = location.pathname === item.to;
+              const active = isItemPathActive(item.to);
+              const hasChildren = Boolean(item.children && item.children.length > 0);
+              const childActive = Boolean(
+                item.children?.some((c) => isItemPathActive(c.to))
+              );
+              const isExpanded = Boolean(expandedGroups[item.key] ?? childActive);
               return (
-                <Link
-                  key={item.key}
-                  to={item.to}
-                  title={collapsed ? item.label : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                    active
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    collapsed && "justify-center px-2"
+                <div key={item.key} className="space-y-0.5">
+                  <div className="flex items-center gap-1">
+                    <Link
+                      to={item.to}
+                      title={collapsed ? item.label : undefined}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex flex-1 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                        active
+                          ? "bg-primary text-primary-foreground"
+                          : childActive
+                            ? "bg-muted font-semibold text-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        collapsed && "justify-center px-2"
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </Link>
+                    {!collapsed && hasChildren && (
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(item.key)}
+                        aria-label={`Toggle ${item.label} submenu`}
+                        aria-expanded={isExpanded}
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        {isExpanded ? (
+                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  {!collapsed && hasChildren && isExpanded && (
+                    <div className="ml-6 space-y-0.5 border-l pl-2.5">
+                      {item.children?.map((child) => {
+                        const cActive = isItemPathActive(child.to);
+                        return (
+                          <Link
+                            key={child.key}
+                            to={child.to}
+                            aria-current={cActive ? "page" : undefined}
+                            className={cn(
+                              "block rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                              cActive
+                                ? "bg-primary text-primary-foreground"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                            )}
+                          >
+                            {child.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
                   )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </Link>
+                </div>
               );
             })}
           </nav>
@@ -193,22 +277,69 @@ export function StaffLayout({
               <nav aria-label="Mobile Staff Navigation" className="flex-1 space-y-1 overflow-y-auto p-3">
                 {visibleItems.map((item) => {
                   const Icon = item.icon;
-                  const active = location.pathname === item.to;
+                  const active = isItemPathActive(item.to);
+                  const hasChildren = Boolean(item.children && item.children.length > 0);
+                  const childActive = Boolean(
+                    item.children?.some((c) => isItemPathActive(c.to))
+                  );
+                  const isExpanded = Boolean(expandedGroups[item.key] ?? childActive);
                   return (
-                    <Link
-                      key={item.key}
-                      to={item.to}
-                      onClick={() => setMobileOpen(false)}
-                      className={cn(
-                        "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium",
-                        active
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    <div key={item.key} className="space-y-0.5">
+                      <div className="flex items-center gap-1">
+                        <Link
+                          to={item.to}
+                          onClick={() => setMobileOpen(false)}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "flex flex-1 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium",
+                            active
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                          )}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </Link>
+                        {hasChildren && (
+                          <button
+                            type="button"
+                            onClick={() => toggleGroup(item.key)}
+                            aria-label={`Toggle ${item.label} mobile submenu`}
+                            aria-expanded={isExpanded}
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+                          >
+                            {isExpanded ? (
+                              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                      {hasChildren && isExpanded && (
+                        <div className="ml-6 space-y-0.5 border-l pl-2.5">
+                          {item.children?.map((child) => {
+                            const cActive = isItemPathActive(child.to);
+                            return (
+                              <Link
+                                key={child.key}
+                                to={child.to}
+                                onClick={() => setMobileOpen(false)}
+                                aria-current={cActive ? "page" : undefined}
+                                className={cn(
+                                  "block rounded-md px-2.5 py-1.5 text-xs font-medium",
+                                  cActive
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                )}
+                              >
+                                {child.label}
+                              </Link>
+                            );
+                          })}
+                        </div>
                       )}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </Link>
+                    </div>
                   );
                 })}
               </nav>
@@ -230,7 +361,24 @@ export function StaffLayout({
               >
                 <Menu className="h-5 w-5" />
               </Button>
-              <h1 className="truncate text-base font-semibold sm:text-lg">{title}</h1>
+              <div className="min-w-0">
+                <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
+                  <Link to="/staff/overview" className="hover:text-foreground">
+                    Staff Portal
+                  </Link>
+                  {activeParent && (
+                    <>
+                      <span>/</span>
+                      <Link to={activeParent.to} className="hover:text-foreground">
+                        {activeParent.label}
+                      </Link>
+                    </>
+                  )}
+                  <span>/</span>
+                  <span className="truncate font-medium text-foreground">{title}</span>
+                </nav>
+                <h1 className="truncate text-base font-semibold sm:text-lg">{title}</h1>
+              </div>
             </div>
 
             <div className="flex items-center gap-2">

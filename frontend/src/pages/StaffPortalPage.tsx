@@ -3,6 +3,20 @@ import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Lock } from "lucide-react";
 import { StaffClaimsSection } from "@/components/staff/StaffClaimsSection";
+import {
+  AIClaimAssessmentPage,
+  AssignedClaimsPage,
+  ClaimAmountPredictionPage,
+  ClaimDecisionQueuePage,
+  ClaimHistoryPage,
+  CompletedClaimsPage,
+  DamageAssessmentPage,
+  EstimationExplanationPage,
+  InReviewClaimsPage,
+  NewClaimsPage,
+  PendingInformationPage,
+  StaffClaimDetailPage,
+} from "@/components/staff/StaffClaimWorkflowPages";
 import { StaffCopilotSection } from "@/components/staff/StaffCopilotSection";
 import { StaffLayout } from "@/components/staff/StaffLayout";
 import { StaffOverviewSection } from "@/components/staff/StaffOverviewSection";
@@ -32,8 +46,21 @@ const SECTION_TITLES: Record<string, string> = {
   overview: "Staff Operations Overview",
   tasks: "My Tasks",
   applications: "Applications & Underwriting",
-  claims: "Claims Management",
+  claims: "Claim Management",
+  "claims-assigned": "Assigned Claims",
+  "claims-new": "New Claims",
+  "claims-in-review": "In Review",
+  "claims-pending-info": "Pending Information",
+  "claims-completed": "Completed Claims",
+  "claims-ai-assessment": "AI Claim Assessment",
+  "claims-amount-prediction": "Claim Amount Prediction",
+  "claims-damage-assessment": "Damage Assessment",
+  "claims-estimation-explanation": "Estimation Explanation",
+  "claims-decision-queue": "Claim Decision Queue",
+  "claims-history": "Claim History",
+  "claim-detail": "Claim Details",
   documents: "Document Verification (PaddleOCR)",
+  "documents-verification": "Document Verification",
   fraud: "Fraud & Risk Workspace",
   copilot: "InsureMate AI Staff Copilot",
   customers: "Customer Directory",
@@ -50,7 +77,20 @@ const SECTION_PERMISSIONS: Record<string, string | undefined> = {
   tasks: "tasks.read.own",
   applications: "applications.read",
   claims: "claims.read",
+  "claims-assigned": "claims.read",
+  "claims-new": "claims.read",
+  "claims-in-review": "claims.read",
+  "claims-pending-info": "claims.read",
+  "claims-completed": "claims.read",
+  "claims-ai-assessment": "claims.read",
+  "claims-amount-prediction": "claims.read",
+  "claims-damage-assessment": "claims.read",
+  "claims-estimation-explanation": "claims.read",
+  "claims-decision-queue": "claims.decide",
+  "claims-history": "claims.read",
+  "claim-detail": "claims.read",
   documents: "documents.read",
+  "documents-verification": "documents.read",
   fraud: "fraud.read",
   copilot: "copilot.use",
   customers: "customers.search",
@@ -138,6 +178,35 @@ export function StaffPortalPage({ defaultSection = "overview" }: { defaultSectio
             canDecide={permissions.has("claims.decide")}
           />
         );
+      case "claims-assigned":
+        return <AssignedClaimsPage globalSearch={globalSearch} />;
+      case "claims-new":
+        return <NewClaimsPage globalSearch={globalSearch} />;
+      case "claims-in-review":
+        return <InReviewClaimsPage globalSearch={globalSearch} />;
+      case "claims-pending-info":
+        return <PendingInformationPage globalSearch={globalSearch} />;
+      case "claims-completed":
+        return <CompletedClaimsPage globalSearch={globalSearch} />;
+      case "claims-ai-assessment":
+        return <AIClaimAssessmentPage globalSearch={globalSearch} />;
+      case "claims-amount-prediction":
+        return <ClaimAmountPredictionPage globalSearch={globalSearch} />;
+      case "claims-damage-assessment":
+        return <DamageAssessmentPage globalSearch={globalSearch} />;
+      case "claims-estimation-explanation":
+        return <EstimationExplanationPage globalSearch={globalSearch} />;
+      case "claims-decision-queue":
+        return (
+          <ClaimDecisionQueuePage
+            canDecide={permissions.has("claims.decide")}
+            globalSearch={globalSearch}
+          />
+        );
+      case "claims-history":
+        return <ClaimHistoryPage globalSearch={globalSearch} />;
+      case "claim-detail":
+        return <StaffClaimDetailPage />;
       case "applications":
         return (
           <StaffApplicationsSection
@@ -145,6 +214,7 @@ export function StaffPortalPage({ defaultSection = "overview" }: { defaultSectio
           />
         );
       case "documents":
+      case "documents-verification":
         return <StaffDocumentsSection canVerify={permissions.has("documents.verify")} />;
       case "fraud":
         return <StaffFraudSection canInvestigate={permissions.has("fraud.investigate")} />;

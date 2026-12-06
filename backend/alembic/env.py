@@ -15,6 +15,9 @@ from app.modules.identity import models as _identity_models  # noqa: F401
 from app.modules.insurance import models as _insurance_models  # noqa: F401
 from app.modules.intelligence import models as _intelligence_models  # noqa: F401
 from app.modules.motor.ml import models as _motor_ml_models  # noqa: F401
+from app.modules.motor.assessments import models as _motor_assess_models  # noqa: F401
+from app.modules.motor.decisions import models as _motor_dec_models  # noqa: F401
+from app.modules.fraud import models as _fraud_models  # noqa: F401
 from app.modules.admin import models as _admin_models  # noqa: F401
 from app.modules.phase9 import models as _phase9_models  # noqa: F401
 from app.modules.staff import models as _staff_models  # noqa: F401

@@ -83,34 +83,34 @@ export const ROLE_NAV_MENUS: Record<AppRole, NavMenuItem[]> = {
   ],
   claims_officer: [
     { to: "/claims/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/claims/dashboard?section=assigned", label: "Assigned Claims", icon: Briefcase },
+    { to: "/staff/claims/assigned", label: "Assigned Claims", icon: Briefcase },
     {
-      to: "/claims/dashboard?section=management",
+      to: "/staff/claims",
       label: "Claim Management",
       icon: ClipboardList,
       children: [
-        { to: "/claims/dashboard?section=new-claims", label: "New Claims" },
-        { to: "/claims/dashboard?section=in-review", label: "In Review" },
-        { to: "/claims/dashboard?section=pending-info", label: "Pending Information" },
-        { to: "/claims/dashboard?section=completed", label: "Completed Claims" },
+        { to: "/staff/claims/new", label: "New Claims" },
+        { to: "/staff/claims/in-review", label: "In Review" },
+        { to: "/staff/claims/pending-information", label: "Pending Information" },
+        { to: "/staff/claims/completed", label: "Completed Claims" },
       ],
     },
-    { to: "/claims/dashboard?section=documents", label: "Document Verification", icon: FileCheck2 },
+    { to: "/staff/documents/verification", label: "Document Verification", icon: FileCheck2 },
     {
-      to: "/claims/dashboard?section=ai-assessment",
+      to: "/staff/claims/ai-assessment",
       label: "AI Claim Assessment",
       icon: Cpu,
       children: [
-        { to: "/claims/dashboard?section=amount-prediction", label: "Claim Amount Prediction" },
-        { to: "/claims/dashboard?section=damage-assessment", label: "Damage Assessment" },
-        { to: "/claims/dashboard?section=explanation", label: "Estimation Explanation" },
+        { to: "/staff/claims/amount-prediction", label: "Claim Amount Prediction" },
+        { to: "/staff/claims/damage-assessment", label: "Damage Assessment" },
+        { to: "/staff/claims/estimation-explanation", label: "Estimation Explanation" },
       ],
     },
-    { to: "/claims/dashboard?section=decision-queue", label: "Claim Decision Queue", icon: ClipboardCheck },
-    { to: "/claims/dashboard?section=history", label: "Claim History", icon: History },
-    { to: "/claims/dashboard?section=reports", label: "Reports and Analytics", icon: BarChart3 },
-    { to: "/notifications", label: "Notifications", icon: Activity },
-    { to: "/profile", label: "Profile and Settings", icon: User },
+    { to: "/staff/claims/decision-queue", label: "Claim Decision Queue", icon: ClipboardCheck },
+    { to: "/staff/claims/history", label: "Claim History", icon: History },
+    { to: "/staff/reports", label: "Reports and Analytics", icon: BarChart3 },
+    { to: "/staff/notifications", label: "Notifications", icon: Activity },
+    { to: "/staff/profile", label: "Profile and Settings", icon: User },
   ],
   fraud_investigator: [
     { to: "/fraud/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -223,20 +223,55 @@ export const ROLE_NAV_MENUS: Record<AppRole, NavMenuItem[]> = {
   ],
 };
 
+export interface StaffSidebarChildItem {
+  key: string;
+  to: string;
+  label: string;
+  requiredPermission?: string;
+}
+
 export interface StaffSidebarNavItem {
   key: string;
   to: string;
   label: string;
   icon: LucideIcon;
   requiredPermission?: string;
+  children?: StaffSidebarChildItem[];
 }
 
 export const STAFF_SIDEBAR_ITEMS: StaffSidebarNavItem[] = [
   { key: "overview", to: "/staff/overview", label: "Overview", icon: LayoutDashboard, requiredPermission: "staff.dashboard.view" },
   { key: "tasks", to: "/staff/tasks", label: "My Tasks", icon: ClipboardCheck, requiredPermission: "tasks.read.own" },
   { key: "applications", to: "/staff/applications", label: "Applications", icon: FileSearch, requiredPermission: "applications.read" },
-  { key: "claims", to: "/staff/claims", label: "Claims Management", icon: ClipboardList, requiredPermission: "claims.read" },
-  { key: "documents", to: "/staff/documents", label: "Document Verification", icon: FileCheck2, requiredPermission: "documents.read" },
+  {
+    key: "claims",
+    to: "/staff/claims",
+    label: "Claim Management",
+    icon: ClipboardList,
+    requiredPermission: "claims.read",
+    children: [
+      { key: "claims-assigned", to: "/staff/claims/assigned", label: "Assigned Claims", requiredPermission: "claims.read" },
+      { key: "claims-new", to: "/staff/claims/new", label: "New Claims", requiredPermission: "claims.read" },
+      { key: "claims-in-review", to: "/staff/claims/in-review", label: "In Review", requiredPermission: "claims.read" },
+      { key: "claims-pending-info", to: "/staff/claims/pending-information", label: "Pending Information", requiredPermission: "claims.read" },
+      { key: "claims-completed", to: "/staff/claims/completed", label: "Completed Claims", requiredPermission: "claims.read" },
+    ],
+  },
+  { key: "documents", to: "/staff/documents/verification", label: "Document Verification", icon: FileCheck2, requiredPermission: "documents.read" },
+  {
+    key: "ai-assessment",
+    to: "/staff/claims/ai-assessment",
+    label: "AI Claim Assessment",
+    icon: Cpu,
+    requiredPermission: "claims.read",
+    children: [
+      { key: "amount-prediction", to: "/staff/claims/amount-prediction", label: "Claim Amount Prediction", requiredPermission: "claims.read" },
+      { key: "damage-assessment", to: "/staff/claims/damage-assessment", label: "Damage Assessment", requiredPermission: "claims.read" },
+      { key: "estimation-explanation", to: "/staff/claims/estimation-explanation", label: "Estimation Explanation", requiredPermission: "claims.read" },
+    ],
+  },
+  { key: "decision-queue", to: "/staff/claims/decision-queue", label: "Claim Decision Queue", icon: ClipboardCheck, requiredPermission: "claims.decide" },
+  { key: "claim-history", to: "/staff/claims/history", label: "Claim History", icon: History, requiredPermission: "claims.read" },
   { key: "fraud", to: "/staff/fraud", label: "Fraud and Risk", icon: ShieldAlert, requiredPermission: "fraud.read" },
   { key: "copilot", to: "/staff/copilot", label: "AI Copilot", icon: Bot, requiredPermission: "copilot.use" },
   { key: "customers", to: "/staff/customers", label: "Customers", icon: Users, requiredPermission: "customers.search" },

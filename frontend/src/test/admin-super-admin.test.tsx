@@ -165,4 +165,125 @@ describe("Admin & Super Admin Portals", () => {
       expect(screen.getByText(/403 — Super Admin Privilege Required/i)).toBeInTheDocument();
     });
   });
+
+  it("renders AdminReportsWorkspace on /admin/analytics with cross-line claim metrics", async () => {
+    mockApiRequest.mockImplementation(async (path: string) => {
+      if (path === "/staff/profile") {
+        return {
+          user_id: "a1",
+          employee_code: "ADM-1",
+          full_name: "Admin User",
+          work_email: "admin@autoinsure.in",
+          role: "admin",
+          role_display_name: "Administrator",
+          department_id: null,
+          department_name: "Administration",
+          designation_title: null,
+          insurance_scope: "all",
+          employment_status: "active",
+          account_status: "active",
+          underwriting_authority_limit_paise: 0,
+          claims_authority_limit_paise: 0,
+          mfa_required: true,
+          mfa_enrolled: true,
+          aal: "aal2",
+          permissions: ["admin.staff.manage", "reports.read"],
+          allowed_modules: ["overview", "analytics"],
+          last_login_at: null,
+        };
+      }
+      if (path.startsWith("/admin/reports/overview")) {
+        return {
+          generated_at: "2026-12-06T12:00:00Z",
+          total_claims: 7,
+          new_claims: 2,
+          unassigned_claims: 3,
+          in_progress_claims: 2,
+          awaiting_documents_claims: 1,
+          awaiting_assessment_claims: 0,
+          decision_pending_claims: 1,
+          approved_claims: 1,
+          rejected_claims: 0,
+          settlement_processing_claims: 0,
+          settled_claims: 0,
+          total_claimed_amount_paise: 5000000,
+          total_approved_amount_paise: 2200000,
+          total_settled_amount_paise: 0,
+          category_breakdown: [
+            {
+              insurance_type: "motor",
+              label: "Motor Insurance",
+              total_claims: 4,
+              percentage: 57.1,
+              open_claims: 3,
+              approved_claims: 1,
+              rejected_claims: 0,
+              settled_claims: 0,
+            },
+          ],
+          status_distribution: [
+            { key: "submitted", label: "New / Submitted", count: 2, percentage: 28.6 },
+          ],
+          attention_items: [
+            {
+              claim_id: "c1",
+              claim_reference: "CLM-MTR-9999",
+              insurance_type: "motor",
+              canonical_status: "submitted",
+              status_label: "New / Submitted",
+              attention_reason: "Unassigned claim awaiting staff allocation",
+              submitted_at: "2026-12-06T11:55:00Z",
+              assigned_staff_name: null,
+            },
+          ],
+        };
+      }
+      if (path.startsWith("/admin/reports/claims")) {
+        return {
+          generated_at: "2026-12-06T12:00:00Z",
+          total: 7,
+          page: 1,
+          page_size: 20,
+          items: [],
+        };
+      }
+      if (path.startsWith("/admin/reports/submission-trends")) {
+        return {
+          generated_at: "2026-12-06T12:00:00Z",
+          granularity: "daily",
+          points: [{ period: "2026-12-06", total: 7, motor: 4, health: 2, life: 1 }],
+        };
+      }
+      if (path.startsWith("/admin/reports/decisions")) {
+        return {
+          generated_at: "2026-12-06T12:00:00Z",
+          total: 0,
+          approved_count: 0,
+          rejected_count: 0,
+          pending_or_returned_count: 0,
+          total_approved_amount_paise: 0,
+          items: [],
+        };
+      }
+      if (path.startsWith("/admin/reports/settlements")) {
+        return {
+          generated_at: "2026-12-06T12:00:00Z",
+          total: 0,
+          paid_count: 0,
+          processing_count: 0,
+          total_paid_amount_paise: 0,
+          items: [],
+        };
+      }
+      return {};
+    });
+
+    renderRoute(<AdminPortalPage />, "/admin/analytics");
+
+    await waitFor(() => {
+      expect(screen.getByText(/Operations Monitoring & Claim Reporting/i)).toBeInTheDocument();
+      expect(screen.getByText("CLM-MTR-9999")).toBeInTheDocument();
+      expect(screen.getByText("Motor Insurance")).toBeInTheDocument();
+    });
+  });
 });

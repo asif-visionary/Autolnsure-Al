@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiRequest, ApiClientError } from "@/lib/api";
 import { formatPaiseINR } from "@/lib/formatters";
+import { AuthorisedClaimDecisionsPanel } from "@/components/staff/AuthorisedClaimDecisionsPanel";
+import { MotorClaimAssessmentWorkspace } from "@/components/staff/MotorClaimAssessmentWorkspace";
 import { MotorClaimMLPanel } from "@/components/staff/MotorClaimMLPanel";
 import type { StaffClaimDetail, StaffClaimQueueItem } from "@/types/staff";
 
@@ -251,7 +253,11 @@ export function StaffClaimsSection({
                 </div>
 
                 {detailQuery.data.insurance_type === "motor" && (
-                  <MotorClaimMLPanel claimId={detailQuery.data.id} />
+                  <>
+                    <MotorClaimMLPanel claimId={detailQuery.data.id} />
+                    <MotorClaimAssessmentWorkspace claimId={detailQuery.data.id} />
+                    {canDecide && <AuthorisedClaimDecisionsPanel selectedClaimId={detailQuery.data.id} />}
+                  </>
                 )}
 
                 {detailQuery.data.advisory_ai_estimate && (

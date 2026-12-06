@@ -16,6 +16,7 @@ import {
 import { z } from "zod";
 import { AppShell } from "@/components/AppShell";
 import { ClaimIntelligenceSection } from "@/components/claims/ClaimIntelligenceSection";
+import { ClaimTrackingCard } from "@/components/claims/ClaimTrackingCard";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -263,6 +264,8 @@ export function ClaimDetailPage() {
                 )}
               </CardContent>
             </Card>
+
+            {claimId && <ClaimTrackingCard claimId={claimId} />}
 
             {/* Timeline & Evidence */}
             <div className="grid gap-6 lg:grid-cols-2">
