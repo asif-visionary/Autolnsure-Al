@@ -76,6 +76,11 @@ logger = get_logger(__name__)
 _ELIGIBLE_POLICY_VERIFICATION = frozenset({"verified", "partner_verified", "manually_reviewed", "ocr_matched"})
 
 
+def _as_utc(dt: datetime) -> datetime:
+    """Normalize naive timestamps (e.g. SQLite) to UTC-aware datetimes."""
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+
+
 class PaymentsService:
     def __init__(
         self,
@@ -128,7 +133,7 @@ class PaymentsService:
             return "policy_not_eligible", f"Policy is {policy.status.replace('_', ' ')} and not eligible for payment."
         if policy.status in ("expired", "lapsed"):
             return "policy_expired", "Policy has expired. Request a renewal quote before paying."
-        if policy.effective_to and policy.effective_to < datetime.now(UTC):
+        if policy.effective_to and _as_utc(policy.effective_to) < datetime.now(UTC):
             return "policy_expired", "Policy term has ended. Request a renewal quote before paying."
         if policy.source_type == "demonstration_sandbox":
             if cap.mode != "razorpay_test":
@@ -166,7 +171,7 @@ class PaymentsService:
                 elig_state, elig_reason = "payment_pending", "Payment confirmation in progress."
             elif ob.quote_id:
                 q = await self.repo.get_quote_for_customer(principal.user_id, ob.quote_id)
-                if q and q.expires_at < datetime.now(UTC):
+                if q and _as_utc(q.expires_at) < datetime.now(UTC):
                     elig_state, elig_reason = "quote_expired", "Renewal quote has expired. Refresh quote before paying."
                 elif not self.provider.get_capabilities().available:
                     elig_state, elig_reason = "gateway_unavailable", "Payment gateway is currently unavailable."
@@ -290,7 +295,7 @@ class PaymentsService:
         if existing is not None:
             if existing.quote_id:
                 quote = await self.repo.get_quote_for_customer(principal.user_id, existing.quote_id)
-                if quote and quote.expires_at < datetime.now(UTC):
+                if quote and _as_utc(quote.expires_at) < datetime.now(UTC):
                     raise AppError("QUOTE_EXPIRED", "Renewal quote has expired.", status.HTTP_409_CONFLICT)
             return existing, policy
 
@@ -305,7 +310,7 @@ class PaymentsService:
             principal.user_id, policy.vehicle_id, renewal.quote_reference
         )
         if quote is not None:
-            if quote.expires_at < datetime.now(UTC):
+            if _as_utc(quote.expires_at) < datetime.now(UTC):
                 raise AppError("QUOTE_EXPIRED", "Renewal quote has expired.", status.HTTP_409_CONFLICT)
             if quote.total_premium_paise <= 0:
                 raise AppError("PREMIUM_AMOUNT_UNAVAILABLE", "Quote amount is unavailable.", status.HTTP_422_UNPROCESSABLE_ENTITY)
@@ -366,7 +371,7 @@ class PaymentsService:
 
         if ob.quote_id:
             quote = await self.repo.get_quote_for_customer(principal.user_id, ob.quote_id)
-            if quote and quote.expires_at < datetime.now(UTC):
+            if quote and _as_utc(quote.expires_at) < datetime.now(UTC):
                 raise AppError("QUOTE_EXPIRED", "Quote has expired. Please refresh your quote.", status.HTTP_409_CONFLICT)
         elif policy is not None and ob.obligation_type == "policy_premium":
             elig_state, elig_reason = self._evaluate_policy_eligibility(policy, ob)
@@ -645,7 +650,13 @@ class PaymentsService:
                     last_reconciled_at=now,
                 )
                 self.db.add(payment)
-                await self.db.flush()
+                try:
+                    await self.db.flush()
+                except IntegrityError:
+                    await self.db.rollback()
+                    payment = await self.repo.get_payment_by_gateway_id_internal(gw_payment.gateway_payment_id)
+                    if payment is None:
+                        raise
             else:
                 if can_transition(PAYMENT_TRANSITIONS, payment.payment_status, "payment_captured"):
                     payment.payment_status = "payment_captured"
@@ -708,7 +719,13 @@ class PaymentsService:
                     last_reconciled_at=now,
                 )
                 self.db.add(payment)
-                await self.db.flush()
+                try:
+                    await self.db.flush()
+                except IntegrityError:
+                    await self.db.rollback()
+                    payment = await self.repo.get_payment_by_gateway_id_internal(gw_payment.gateway_payment_id)
+                    if payment is None:
+                        raise
             # Guarded: delayed authorized event never downgrades captured payment
             if order.order_status not in ("payment_captured", "refund_pending", "partially_refunded", "refunded"):
                 if can_transition(ORDER_TRANSITIONS, order.order_status, "payment_authorized"):
@@ -1179,7 +1196,8 @@ class PaymentsService:
         if payment is None:
             raise AppError("PAYMENT_NOT_FOUND", "Payment not found.", status.HTTP_404_NOT_FOUND)
 
-        if payment.refunded_amount_paise + refund.requested_amount_paise > payment.amount_paise:
+        committed_refunds = await self.repo.sum_committed_refunds_for_payment(payment.id)
+        if payment.refunded_amount_paise + refund.requested_amount_paise > payment.amount_paise or committed_refunds > payment.amount_paise:
             raise AppError("REFUND_EXCEEDS_CAPTURED", "Cumulative refunds exceed captured amount.", status.HTTP_409_CONFLICT)
 
         refund.authorized_by = authorized_by

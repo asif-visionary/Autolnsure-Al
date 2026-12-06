@@ -333,6 +333,13 @@ export function PublicHeader() {
             </div>
 
             <Link
+              to="/health"
+              onClick={closeAll}
+              className="block rounded-md px-3 py-2 text-sm font-medium hover:bg-secondary"
+            >
+              Health Insurance
+            </Link>
+            <Link
               to="/life"
               onClick={closeAll}
               className="block rounded-md px-3 py-2 text-sm font-medium hover:bg-secondary"

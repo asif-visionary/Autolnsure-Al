@@ -43,8 +43,11 @@ from app.modules.dashboard import models as _dashboard_models  # noqa: E402, F40
 from app.modules.documents import models as _documents_models  # noqa: E402, F401
 from app.modules.insurance import models as _insurance_models  # noqa: E402, F401
 from app.modules.intelligence import models as _intelligence_models  # noqa: E402, F401
+from app.modules.motor.ml import models as _motor_ml_models  # noqa: E402, F401
 from app.modules.payments import models as _payments_models  # noqa: E402, F401
+from app.modules.admin import models as _admin_models  # noqa: E402, F401
 from app.modules.phase9 import models as _phase9_models  # noqa: E402, F401
+from app.modules.staff import models as _staff_models  # noqa: E402, F401
 
 get_settings.cache_clear()
 

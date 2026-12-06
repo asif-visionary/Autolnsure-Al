@@ -54,6 +54,7 @@ from app.modules.claims.schemas import (
     CustomerClaimDetailResponse,
     CustomerClaimListResponse,
     CustomerClaimSummaryResponse,
+    MotorClaimDirectSubmitRequest,
 )
 from app.modules.claims.state_machine import (
     WITHDRAWABLE_INTERNAL_STATES,
@@ -553,6 +554,13 @@ class ClaimsService:
             ) from None
 
         try:
+            from app.modules.staff.assignment_service import StaffAssignmentService
+
+            await StaffAssignmentService(self.db).assign_motor_claim(claim_id=claim.id)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("claim_auto_assignment_deferred", claim_id=str(claim.id), err=type(exc).__name__)
+
+        try:
             from app.modules.phase9.notifications_service import NotificationsService
 
             await NotificationsService(self.db).dispatch_customer_notification(
@@ -697,6 +705,15 @@ class ClaimsService:
                 declared_mime=doc.content_type,
                 max_bytes=self.settings.document_max_bytes,
             )
+            from app.modules.documents.service import scan_bytes_clamav
+
+            scan_status, _scan_msg = scan_bytes_clamav(raw_bytes, self.settings)
+            if scan_status == "infected":
+                raise AppError(
+                    "MALWARE_DETECTED",
+                    "Uploaded evidence failed malware screening.",
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
+                )
             await self.storage.promote_to_verified(
                 object_key=doc.storage_object_key, data=raw_bytes, mime_type=doc.content_type
             )
@@ -1290,6 +1307,59 @@ class ClaimsService:
                 )
                 for r in resps
             ],
+        )
+
+    async def submit_direct_motor_claim(
+        self,
+        principal: CurrentPrincipal,
+        payload: MotorClaimDirectSubmitRequest,
+        *,
+        idempotency_key: str,
+        ip_hash: str | None = None,
+    ) -> CustomerClaimDetailResponse:
+        """Transactional single-call Motor Claim submission with Idempotency-Key deduplication."""
+        existing = await self.db.scalar(
+            select(Claim).where(
+                Claim.customer_id == principal.user_id,
+                Claim.idempotency_key == idempotency_key,
+            )
+        )
+        if existing is not None:
+            return await self.get_claim_detail(principal, existing.id)
+
+        draft_payload = ClaimDraftCreateRequest(
+            vehicle_id=payload.vehicle_id,
+            policy_id=payload.policy_id,
+            claim_type=payload.claim_type,
+            accident_at=payload.accident_at,
+            accident_timezone=payload.accident_timezone,
+            accident_type=payload.accident_type,
+            accident_description=payload.accident_description,
+            accident_location_address=payload.accident_location_address,
+            accident_city=payload.accident_city,
+            accident_state=payload.accident_state,
+            accident_postal_code=payload.accident_postal_code,
+            accident_country=payload.accident_country,
+            latitude=payload.latitude,
+            longitude=payload.longitude,
+            location_consent_granted=payload.location_consent_granted,
+            circumstances=payload.circumstances,
+            third_party_details=payload.third_party_details,
+            damages=payload.damages,
+            customer_estimated_amount_paise=payload.customer_estimated_amount_paise,
+            draft_step=6,
+        )
+        created = await self.create_draft(principal, draft_payload, ip_hash=ip_hash)
+        submit_payload = ClaimSubmitRequest(
+            declaration_accepted=payload.declaration_accepted,
+            declaration_version=payload.declaration_version,
+        )
+        return await self.submit_claim(
+            principal,
+            created.claim.id,
+            submit_payload,
+            idempotency_key=idempotency_key,
+            ip_hash=ip_hash,
         )
 
     @staticmethod

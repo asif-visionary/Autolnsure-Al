@@ -113,7 +113,18 @@ class LogoutAllResponse(BaseModel):
 class AdminRoleAssignRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    role: Literal["customer", "claims_officer", "fraud_investigator", "finance_manager", "admin"]
+    role: Literal[
+        "customer",
+        "claims_officer",
+        "underwriter",
+        "document_verifier",
+        "fraud_investigator",
+        "customer_support",
+        "finance_manager",
+        "operations_supervisor",
+        "admin",
+        "super_admin",
+    ]
     reason: str = Field(min_length=5, max_length=255)
 
 

@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "buildCommand": "cd frontend && npm ci && npm run build",
   "outputDirectory": "frontend/dist",
   "functions": {
@@ -64,7 +65,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/api/index.py"
+      "destination": "/api/index.py?__vercel_path=/api/$1"
     },
     {
       "source": "/((?!api/|assets/|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|ai-catalog\\.json$|favicon\\.svg$).*)",

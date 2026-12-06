@@ -22,7 +22,18 @@ from app.core.logging import get_logger
 logger = get_logger(__name__)
 
 ALLOWED_JWT_ALGORITHMS = ["RS256", "ES256"]
-VALID_ROLES = {"customer", "claims_officer", "fraud_investigator", "finance_manager", "admin"}
+STAFF_ROLES = {
+    "claims_officer",
+    "underwriter",
+    "document_verifier",
+    "fraud_investigator",
+    "customer_support",
+    "finance_manager",
+    "operations_supervisor",
+    "admin",
+    "super_admin",
+}
+VALID_ROLES = {"customer"} | STAFF_ROLES
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -315,7 +326,7 @@ def require_completed_onboarding(
 
 
 def require_aal2(
-    principal: CurrentPrincipal = Depends(require_roles("customer", "claims_officer", "fraud_investigator", "finance_manager", "admin")),
+    principal: CurrentPrincipal = Depends(require_roles(*VALID_ROLES)),
 ) -> CurrentPrincipal:
     """Enforce MFA (AAL2) when performing high-sensitivity actions."""
     if principal.aal != "aal2":

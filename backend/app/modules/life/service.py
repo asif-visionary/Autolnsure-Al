@@ -751,7 +751,22 @@ class LifeInsuranceService:
         if len(raw) == 0 or len(raw) > MAX_DOC_BYTES:
             raise AppError("INVALID_FILE_SIZE", "File size must be between 1 byte and 10 MB.", status.HTTP_422_UNPROCESSABLE_CONTENT)
 
-        checksum = hashlib.sha256(raw).hexdigest()
+        from app.core.config import get_settings
+        from app.modules.documents.service import scan_bytes_clamav
+        from app.modules.vehicles.document_storage import validate_document_bytes
+
+        checksum = validate_document_bytes(
+            raw_bytes=raw,
+            declared_mime=mime,
+            max_bytes=MAX_DOC_BYTES,
+        )
+        scan_status, _scan_msg = scan_bytes_clamav(raw, get_settings())
+        if scan_status == "infected":
+            raise AppError(
+                "MALWARE_DETECTED",
+                "Uploaded document failed malware screening.",
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+            )
         dup = await self.db.scalar(
             select(LifeClaimDocument).where(
                 LifeClaimDocument.claim_id == claim.id,

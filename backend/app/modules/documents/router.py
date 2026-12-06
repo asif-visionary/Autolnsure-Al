@@ -297,3 +297,53 @@ async def internal_execute_document_job(
     db: AsyncSession = Depends(get_db),
 ) -> DocumentProcessingJobResponse:
     return await DocumentsService(db).process_document_job(job_id, language=language)
+
+
+@router.post(
+    "/documents/{document_id}/process",
+    response_model=DocumentUploadCompleteResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def trigger_document_processing(
+    document_id: UUID,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    payload: DocumentUploadCompleteRequest = DocumentUploadCompleteRequest(),
+    principal: CurrentPrincipal = Depends(require_roles("customer")),
+    db: AsyncSession = Depends(get_db),
+) -> DocumentUploadCompleteResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    res = await DocumentsService(db, api_origin=_origin(request)).complete_upload_and_enqueue(
+        principal, document_id, payload, ip_hash=hash_ip(client_ip)
+    )
+    if res.job.processing_status == "queued":
+        background_tasks.add_task(run_document_job_in_background, res.job.id, payload.language)
+    return res
+
+
+@router.get("/documents/{document_id}/processing-status", response_model=DocumentProcessingJobResponse)
+async def get_document_processing_status_alias(
+    document_id: UUID,
+    principal: CurrentPrincipal = Depends(require_roles("customer")),
+    db: AsyncSession = Depends(get_db),
+) -> DocumentProcessingJobResponse:
+    return await DocumentsService(db).get_processing_status(principal, document_id)
+
+
+@router.get("/documents/{document_id}/ocr-results", response_model=DocumentExtractedDataResponse)
+async def get_document_ocr_results(
+    document_id: UUID,
+    principal: CurrentPrincipal = Depends(require_roles("customer")),
+    db: AsyncSession = Depends(get_db),
+) -> DocumentExtractedDataResponse:
+    return await DocumentsService(db).get_extracted_data(principal, document_id)
+
+
+@router.get("/documents/{document_id}/extracted-fields")
+async def get_document_extracted_fields_alias(
+    document_id: UUID,
+    principal: CurrentPrincipal = Depends(require_roles("customer")),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, object]]:
+    data = await DocumentsService(db).get_extracted_data(principal, document_id)
+    return [f.model_dump(mode="json") for f in data.fields]

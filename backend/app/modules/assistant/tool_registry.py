@@ -198,7 +198,11 @@ async def execute_allowed_tool(
         veh_items = [
             {
                 "id": str(v.id),
-                "registration_number": v.registration_number,
+                "registration_number": (
+                    f"{v.registration_number[:4]}****{v.registration_number[-4:]}"
+                    if len(v.registration_number) > 8
+                    else f"****{v.registration_number[-4:]}"
+                ),
                 "make": v.make,
                 "model": v.model,
                 "manufacturing_year": v.manufacturing_year,

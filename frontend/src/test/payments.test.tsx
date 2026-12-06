@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { PaymentsPage } from "@/pages/PaymentsPage";
@@ -463,7 +463,9 @@ describe("Phase 6 Payments & Razorpay Checkout UI", () => {
     });
 
     // Dismissing checkout transitions to retryable failed state
-    dismissCallback?.();
+    await act(async () => {
+      dismissCallback?.();
+    });
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Payment Failed — Retry/i })).toBeEnabled();
     });
@@ -474,10 +476,12 @@ describe("Phase 6 Payments & Razorpay Checkout UI", () => {
       expect(screen.getByRole("button", { name: /Checkout Open/i })).toBeDisabled();
     });
 
-    successCallback?.({
-      razorpay_order_id: "order_Test123",
-      razorpay_payment_id: "pay_Test123",
-      razorpay_signature: "sig_test_1234567890abcdef",
+    await act(async () => {
+      successCallback?.({
+        razorpay_order_id: "order_Test123",
+        razorpay_payment_id: "pay_Test123",
+        razorpay_signature: "sig_test_1234567890abcdef",
+      });
     });
 
     await waitFor(() => {

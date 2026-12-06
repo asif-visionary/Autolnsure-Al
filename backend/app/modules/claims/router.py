@@ -36,6 +36,7 @@ from app.modules.claims.schemas import (
     ClaimWithdrawRequest,
     CustomerClaimDetailResponse,
     CustomerClaimListResponse,
+    MotorClaimDirectSubmitRequest,
 )
 from app.modules.claims.service import ClaimsService
 from app.modules.vehicles.document_storage import (
@@ -393,6 +394,69 @@ async def create_claim_correction(
     db: AsyncSession = Depends(get_db),
 ) -> ClaimCorrectionResponse:
     return await ClaimsService(db).create_correction_request(principal, claim_id, payload)
+
+
+@router.post("/motor/claims", response_model=CustomerClaimDetailResponse, status_code=status.HTTP_201_CREATED)
+async def submit_motor_claim_direct(
+    request: Request,
+    payload: MotorClaimDirectSubmitRequest,
+    idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=8, max_length=128),
+    principal: CurrentPrincipal = Depends(require_roles("customer")),
+    db: AsyncSession = Depends(get_db),
+) -> CustomerClaimDetailResponse:
+    rate_limiter.check_and_consume(f"clm_submit:{principal.user_id}", limit=10, window_seconds=600)
+    client_ip = request.client.host if request.client else "unknown"
+    return await ClaimsService(db, api_origin=_origin(request)).submit_direct_motor_claim(
+        principal, payload, idempotency_key=idempotency_key, ip_hash=hash_ip(client_ip)
+    )
+
+
+@router.get("/motor/claims", response_model=CustomerClaimListResponse)
+async def list_motor_claims(
+    status_filter: str | None = Query(default=None, alias="status"),
+    search: str | None = Query(default=None, max_length=100),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=50),
+    principal: CurrentPrincipal = Depends(require_roles("customer")),
+    db: AsyncSession = Depends(get_db),
+) -> CustomerClaimListResponse:
+    return await ClaimsService(db).list_claims(
+        principal,
+        include_drafts=False,
+        status_filter=status_filter,
+        search=search,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get("/motor/claims/{claim_id}", response_model=CustomerClaimDetailResponse)
+async def get_motor_claim_detail(
+    claim_id: UUID,
+    principal: CurrentPrincipal = Depends(require_roles("customer")),
+    db: AsyncSession = Depends(get_db),
+) -> CustomerClaimDetailResponse:
+    return await ClaimsService(db).get_claim_detail(principal, claim_id)
+
+
+@router.post("/motor/claims/{claim_id}/assign")
+async def trigger_motor_claim_assignment(
+    claim_id: UUID,
+    principal: CurrentPrincipal = Depends(require_roles("admin", "super_admin", "operations_supervisor")),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str | None]:
+    from app.modules.staff.assignment_service import StaffAssignmentService
+
+    assignment = await StaffAssignmentService(db).assign_motor_claim(
+        claim_id=claim_id, actor_id=principal.user_id
+    )
+    return {
+        "assignment_id": str(assignment.id),
+        "claim_id": str(assignment.claim_id),
+        "claim_reference": assignment.claim_reference,
+        "assignment_status": assignment.assignment_status,
+        "staff_user_id": str(assignment.staff_user_id) if assignment.staff_user_id else None,
+    }
 
 
 @router.post("/webhooks/insurance/claims/{provider}")

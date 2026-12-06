@@ -10,7 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { apiRequest } from "@/lib/api";
 import { formatPaiseINR } from "@/lib/formatters";
 import { ROLE_NAV_MENUS } from "@/lib/navigation";
-import { getRoleDisplayName, type AppRole } from "@/lib/roles";
+import { getRoleDisplayName } from "@/lib/roles";
 
 interface StaffClaimQueueItem {
   id: string;
@@ -50,8 +50,10 @@ interface AdminOverviewResponse {
   model_versions: { model_name: string; version: string; algorithm: string; deployment_status: string }[];
 }
 
+type LegacyStaffRole = "claims_officer" | "fraud_investigator" | "finance_manager" | "admin";
+
 const ROLE_CONFIG: Record<
-  Exclude<AppRole, "customer">,
+  LegacyStaffRole,
   {
     title: string;
     subtitle: string;
@@ -93,7 +95,7 @@ const ROLE_CONFIG: Record<
   },
 };
 
-export function StaffDashboardPage({ role }: { role: Exclude<AppRole, "customer"> }) {
+export function StaffDashboardPage({ role }: { role: LegacyStaffRole }) {
   const { authContext, session } = useAuth();
   const queryClient = useQueryClient();
   const cfg = ROLE_CONFIG[role];

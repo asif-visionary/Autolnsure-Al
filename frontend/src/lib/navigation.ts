@@ -163,4 +163,87 @@ export const ROLE_NAV_MENUS: Record<AppRole, NavMenuItem[]> = {
     { to: "/admin/dashboard?section=analytics", label: "Platform Analytics", icon: BarChart3 },
     { to: "/profile", label: "Profile and Settings", icon: User },
   ],
+  underwriter: [
+    { to: "/staff/overview", label: "Overview", icon: LayoutDashboard },
+    { to: "/staff/tasks", label: "My Tasks", icon: ClipboardCheck },
+    { to: "/staff/applications", label: "Applications", icon: FileSearch },
+    { to: "/staff/documents", label: "Document Verification", icon: FileCheck2 },
+    { to: "/staff/copilot", label: "AI Copilot", icon: Bot },
+    { to: "/staff/reports", label: "Reports and Analytics", icon: BarChart3 },
+    { to: "/staff/notifications", label: "Notifications", icon: Activity },
+    { to: "/staff/profile", label: "My Profile", icon: User },
+  ],
+  document_verifier: [
+    { to: "/staff/overview", label: "Overview", icon: LayoutDashboard },
+    { to: "/staff/tasks", label: "My Tasks", icon: ClipboardCheck },
+    { to: "/staff/documents", label: "Document Verification", icon: FileCheck2 },
+    { to: "/staff/claims", label: "Claims Management", icon: ClipboardList },
+    { to: "/staff/applications", label: "Applications", icon: FileSearch },
+    { to: "/staff/copilot", label: "AI Copilot", icon: Bot },
+    { to: "/staff/notifications", label: "Notifications", icon: Activity },
+    { to: "/staff/profile", label: "My Profile", icon: User },
+  ],
+  customer_support: [
+    { to: "/staff/overview", label: "Overview", icon: LayoutDashboard },
+    { to: "/staff/tasks", label: "My Tasks", icon: ClipboardCheck },
+    { to: "/staff/customers", label: "Customers", icon: Users },
+    { to: "/staff/support", label: "Communications", icon: LifeBuoy },
+    { to: "/staff/copilot", label: "AI Copilot", icon: Bot },
+    { to: "/staff/notifications", label: "Notifications", icon: Activity },
+    { to: "/staff/profile", label: "My Profile", icon: User },
+  ],
+  operations_supervisor: [
+    { to: "/staff/overview", label: "Overview", icon: LayoutDashboard },
+    { to: "/staff/tasks", label: "My Tasks", icon: ClipboardCheck },
+    { to: "/staff/applications", label: "Applications", icon: FileSearch },
+    { to: "/staff/claims", label: "Claims Management", icon: ClipboardList },
+    { to: "/staff/documents", label: "Document Verification", icon: FileCheck2 },
+    { to: "/staff/fraud", label: "Fraud and Risk", icon: ShieldAlert },
+    { to: "/staff/copilot", label: "AI Copilot", icon: Bot },
+    { to: "/staff/support", label: "Communications", icon: LifeBuoy },
+    { to: "/staff/reports", label: "Reports and Analytics", icon: BarChart3 },
+    { to: "/staff/notifications", label: "Notifications", icon: Activity },
+    { to: "/staff/profile", label: "My Profile", icon: User },
+  ],
+  super_admin: [
+    { to: "/staff/overview", label: "Overview", icon: LayoutDashboard },
+    { to: "/staff/tasks", label: "My Tasks", icon: ClipboardCheck },
+    { to: "/staff/applications", label: "Applications", icon: FileSearch },
+    { to: "/staff/claims", label: "Claims Management", icon: ClipboardList },
+    { to: "/staff/documents", label: "Document Verification", icon: FileCheck2 },
+    { to: "/staff/fraud", label: "Fraud and Risk", icon: ShieldAlert },
+    { to: "/staff/copilot", label: "AI Copilot", icon: Bot },
+    { to: "/staff/customers", label: "Customers", icon: Users },
+    { to: "/staff/support", label: "Communications", icon: LifeBuoy },
+    { to: "/staff/finance", label: "Finance Operations", icon: Landmark },
+    { to: "/staff/reports", label: "Reports and Analytics", icon: BarChart3 },
+    { to: "/staff/admin", label: "Staff Provisioning", icon: ShieldCheck },
+    { to: "/staff/notifications", label: "Notifications", icon: Activity },
+    { to: "/staff/profile", label: "My Profile", icon: User },
+  ],
 };
+
+export interface StaffSidebarNavItem {
+  key: string;
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  requiredPermission?: string;
+}
+
+export const STAFF_SIDEBAR_ITEMS: StaffSidebarNavItem[] = [
+  { key: "overview", to: "/staff/overview", label: "Overview", icon: LayoutDashboard, requiredPermission: "staff.dashboard.view" },
+  { key: "tasks", to: "/staff/tasks", label: "My Tasks", icon: ClipboardCheck, requiredPermission: "tasks.read.own" },
+  { key: "applications", to: "/staff/applications", label: "Applications", icon: FileSearch, requiredPermission: "applications.read" },
+  { key: "claims", to: "/staff/claims", label: "Claims Management", icon: ClipboardList, requiredPermission: "claims.read" },
+  { key: "documents", to: "/staff/documents", label: "Document Verification", icon: FileCheck2, requiredPermission: "documents.read" },
+  { key: "fraud", to: "/staff/fraud", label: "Fraud and Risk", icon: ShieldAlert, requiredPermission: "fraud.read" },
+  { key: "copilot", to: "/staff/copilot", label: "AI Copilot", icon: Bot, requiredPermission: "copilot.use" },
+  { key: "customers", to: "/staff/customers", label: "Customers", icon: Users, requiredPermission: "customers.search" },
+  { key: "support", to: "/staff/support", label: "Communications", icon: LifeBuoy, requiredPermission: "support.read" },
+  { key: "finance", to: "/staff/finance", label: "Finance", icon: Landmark, requiredPermission: "finance.read" },
+  { key: "reports", to: "/staff/reports", label: "Reports and Analytics", icon: BarChart3, requiredPermission: "reports.read" },
+  { key: "admin", to: "/staff/admin", label: "Staff Provisioning", icon: ShieldCheck, requiredPermission: "admin.staff.manage" },
+  { key: "notifications", to: "/staff/notifications", label: "Notifications", icon: Activity },
+  { key: "profile", to: "/staff/profile", label: "My Profile", icon: User },
+];

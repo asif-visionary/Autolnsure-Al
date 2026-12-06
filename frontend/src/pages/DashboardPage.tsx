@@ -10,7 +10,6 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
-import { motion, MotionConfig } from "motion/react";
 import { AppShell } from "@/components/AppShell";
 import { AccountOverviewCard } from "@/components/dashboard/AccountOverviewCard";
 import { ActivePolicyCard } from "@/components/dashboard/ActivePolicyCard";
@@ -101,12 +100,11 @@ export function DashboardPage() {
     "Customer";
 
   return (
-    <MotionConfig reducedMotion="user">
-      <AppShell
-        title="Customer Dashboard"
-        avatarUrl={data?.account_overview.avatar_url}
-        notificationsPreview={data?.notifications_preview}
-      >
+    <AppShell
+      title="Customer Dashboard"
+      avatarUrl={data?.account_overview.avatar_url}
+      notificationsPreview={data?.notifications_preview}
+    >
       {dashboardQuery.isLoading ? (
         <DashboardSkeletonLayout />
       ) : dashboardQuery.isError || !data ? (
@@ -121,12 +119,7 @@ export function DashboardPage() {
           retrying={dashboardQuery.isFetching}
         />
       ) : (
-        <motion.div
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18 }}
-          className="space-y-6"
-        >
+        <div className="space-y-6 transition-opacity duration-200">
           {/* Welcome Header */}
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0 max-w-full">
@@ -197,6 +190,41 @@ export function DashboardPage() {
               unavailable={statsUnavailable}
             />
           </div>
+
+          {/* Motor Insurance Claims Quick Workspace */}
+          <Card className="border-primary/20">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-base">Motor Insurance Claims</CardTitle>
+                <CardDescription>
+                  Manage vehicles, motor policies, claim submissions, and supporting documents.
+                </CardDescription>
+              </div>
+              <Button asChild size="sm">
+                <Link to="/claims/new">Report a New Claim</Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              <Button asChild size="sm" variant="outline">
+                <Link to="/policies">My Motor Policies</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/vehicles">My Vehicles</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/claims/new">Submit a Claim</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/claims">My Claims</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/documents">Claim Documents</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/claims?view=status">Claim Status</Link>
+              </Button>
+            </CardContent>
+          </Card>
 
           {/* Account Overview & Profile Completeness */}
           <div className="grid gap-6 lg:grid-cols-3">
@@ -341,9 +369,8 @@ export function DashboardPage() {
               </CardContent>
             </Card>
           </div>
-        </motion.div>
+        </div>
       )}
-      </AppShell>
-    </MotionConfig>
+    </AppShell>
   );
 }

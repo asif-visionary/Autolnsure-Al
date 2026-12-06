@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { getRoleDashboardPath, normalizeRole, type AppRole } from "@/lib/roles";
 import { LoginPage } from "@/pages/LoginPage";
@@ -52,7 +53,12 @@ const PublicHomePage = lazyNamed(() => import("@/pages/PublicHomePage"), "Public
 const EnterprisePage = lazyNamed(() => import("@/pages/EnterprisePage"), "EnterprisePage");
 const WhyAutoInsurePage = lazyNamed(() => import("@/pages/WhyAutoInsurePage"), "WhyAutoInsurePage");
 const PublicSupportPage = lazyNamed(() => import("@/pages/PublicSupportPage"), "PublicSupportPage");
+const AdminLoginPage = lazyNamed(() => import("@/pages/AdminLoginPage"), "AdminLoginPage");
+const AdminPortalPage = lazyNamed(() => import("@/pages/AdminPortalPage"), "AdminPortalPage");
 const StaffDashboardPage = lazyNamed(() => import("@/pages/StaffDashboardPage"), "StaffDashboardPage");
+const StaffLoginPage = lazyNamed(() => import("@/pages/StaffLoginPage"), "StaffLoginPage");
+const StaffPortalPage = lazyNamed(() => import("@/pages/StaffPortalPage"), "StaffPortalPage");
+const SuperAdminPortalPage = lazyNamed(() => import("@/pages/SuperAdminPortalPage"), "SuperAdminPortalPage");
 const InsuranceGuidePage = lazyNamed(
   () => import("@/pages/InsuranceGuidePage"),
   "InsuranceGuidePage"
@@ -488,6 +494,81 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route path="/admin/login" element={<AdminLoginPage mode="admin" />} />
+      <Route path="/super-admin/login" element={<AdminLoginPage mode="super_admin" />} />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminPortalPage defaultSection="overview" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/:section"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+            <AdminPortalPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/super-admin"
+        element={
+          <ProtectedRoute allowedRoles={["super_admin"]}>
+            <SuperAdminPortalPage defaultSection="dashboard" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/super-admin/:section"
+        element={
+          <ProtectedRoute allowedRoles={["super_admin"]}>
+            <SuperAdminPortalPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/staff/login" element={<StaffLoginPage />} />
+      <Route
+        path="/staff"
+        element={
+          <ProtectedRoute
+            allowedRoles={[
+              "claims_officer",
+              "underwriter",
+              "document_verifier",
+              "fraud_investigator",
+              "customer_support",
+              "finance_manager",
+              "operations_supervisor",
+              "admin",
+              "super_admin",
+            ]}
+          >
+            <StaffPortalPage defaultSection="overview" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff/:section"
+        element={
+          <ProtectedRoute
+            allowedRoles={[
+              "claims_officer",
+              "underwriter",
+              "document_verifier",
+              "fraud_investigator",
+              "customer_support",
+              "finance_manager",
+              "operations_supervisor",
+              "admin",
+              "super_admin",
+            ]}
+          >
+            <StaffPortalPage />
+          </ProtectedRoute>
+        }
+      />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
@@ -499,7 +580,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
-          <AppRoutes />
+          <ErrorBoundary>
+            <AppRoutes />
+          </ErrorBoundary>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>

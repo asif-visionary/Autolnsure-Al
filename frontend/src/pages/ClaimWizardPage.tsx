@@ -74,6 +74,9 @@ export function ClaimWizardPage() {
   const [towingNeeded, setTowingNeeded] = useState(false);
   const [thirdPartyReg, setThirdPartyReg] = useState("");
   const [thirdPartyDamage, setThirdPartyDamage] = useState("");
+  const [driverName, setDriverName] = useState("");
+  const [driverRelationship, setDriverRelationship] = useState("Self");
+  const [drivingLicenceAvailable, setDrivingLicenceAvailable] = useState(true);
 
   const [damageCategory, setDamageCategory] = useState("front_bumper");
   const [damageLocation, setDamageLocation] = useState("Front bumper & grille");
@@ -166,6 +169,9 @@ export function ClaimWizardPage() {
       fir_number: firNumber || undefined,
       vehicle_drivable: vehicleDrivable,
       towing_needed: towingNeeded,
+      driver_name: driverName || undefined,
+      driver_relationship: driverRelationship || undefined,
+      driving_licence_available: drivingLicenceAvailable,
     },
     third_party_details: thirdPartyInvolved
       ? {
@@ -647,6 +653,20 @@ export function ClaimWizardPage() {
                       <input type="checkbox" checked={towingNeeded} onChange={(e) => setTowingNeeded(e.target.checked)} />
                       Towing assistance required
                     </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" checked={drivingLicenceAvailable} onChange={(e) => setDrivingLicenceAvailable(e.target.checked)} />
+                      Valid driving licence available
+                    </label>
+                  </div>
+                  <div className="grid gap-3 border-t pt-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label htmlFor="driverName">Driver Name (Optional)</Label>
+                      <Input id="driverName" value={driverName} onChange={(e) => setDriverName(e.target.value)} placeholder="Name of person driving" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="driverRel">Relationship with Policyholder</Label>
+                      <Input id="driverRel" value={driverRelationship} onChange={(e) => setDriverRelationship(e.target.value)} placeholder="e.g. Self, Spouse, Family" />
+                    </div>
                   </div>
                   {thirdPartyInvolved && (
                     <div className="grid gap-3 border-t pt-3 sm:grid-cols-2">
@@ -728,6 +748,9 @@ export function ClaimWizardPage() {
                       <option value="damage_photo">Vehicle Damage Photo</option>
                       <option value="fir_police_report">FIR / Police Report (PDF)</option>
                       <option value="repair_estimate">Garage Estimate</option>
+                      <option value="driving_licence">Driving Licence</option>
+                      <option value="rc_book">Vehicle RC Book</option>
+                      <option value="policy_document">Insurance Policy Document</option>
                       <option value="supporting_evidence">Supporting Evidence</option>
                     </select>
                     <input
@@ -783,20 +806,32 @@ export function ClaimWizardPage() {
 
               {step === 6 && (
                 <div className="space-y-4">
-                  <div className="rounded border bg-muted/30 p-3 space-y-1.5">
-                    <p>
-                      <strong>Incident:</strong> {accidentType.replaceAll("_", " ")} on{" "}
-                      {accidentAt} ({accidentTimezone})
-                    </p>
+                  <div className="rounded border bg-muted/30 p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <p>
+                        <strong>Incident:</strong> {accidentType.replaceAll("_", " ")} on{" "}
+                        {accidentAt} ({accidentTimezone})
+                      </p>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setStep(2)}>Edit</Button>
+                    </div>
                     <p>
                       <strong>Location:</strong> {accidentAddress || "Not provided"}
                     </p>
                     <p>
                       <strong>Description:</strong> {accidentDescription || "Not provided"}
                     </p>
-                    <p>
-                      <strong>Uploaded Evidence:</strong> {draftQuery.data?.documents.length ?? 0} file(s)
-                    </p>
+                    <div className="flex items-center justify-between">
+                      <p>
+                        <strong>Driver:</strong> {driverName || "Policyholder"} ({driverRelationship})
+                      </p>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setStep(3)}>Edit</Button>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <p>
+                        <strong>Uploaded Evidence:</strong> {draftQuery.data?.documents.length ?? 0} file(s)
+                      </p>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setStep(5)}>Edit</Button>
+                    </div>
                   </div>
                   <Alert variant="info">
                     <AlertDescription>
@@ -812,8 +847,8 @@ export function ClaimWizardPage() {
                       onChange={(e) => setDeclarationAccepted(e.target.checked)}
                     />
                     <span>
-                      I declare that the accident and damage details supplied above are accurate to
-                      the best of my knowledge (Declaration v1.0).
+                      I confirm that the information provided is accurate to the best of my
+                      knowledge and that the submitted documents relate to this claim.
                     </span>
                   </label>
                 </div>
@@ -823,19 +858,36 @@ export function ClaimWizardPage() {
                 <div className="space-y-4">
                   <Alert variant="success">
                     <CheckCircle2 className="h-4 w-4" />
-                    <AlertTitle>Claim Submitted to AutoInsure AI</AlertTitle>
-                    <AlertDescription>
-                      Platform Claim Reference:{" "}
-                      <strong className="font-mono">{submittedClaim.claim.claim_number}</strong>
+                    <AlertTitle>Claim Submitted Successfully</AlertTitle>
+                    <AlertDescription className="space-y-1">
+                      <p>Your motor insurance claim has been received by AutoInsure AI.</p>
+                      <p>
+                        Claim Reference:{" "}
+                        <strong className="font-mono">{submittedClaim.claim.claim_number}</strong> •
+                        Vehicle: <strong>{submittedClaim.claim.vehicle_display}</strong> • Status:{" "}
+                        <strong>Submitted</strong>
+                      </p>
                     </AlertDescription>
                   </Alert>
                   <Alert variant="warning">
-                    <AlertTitle>Insurer Registration Status</AlertTitle>
-                    <AlertDescription>{submittedClaim.claim.insurer_registration_notice}</AlertDescription>
+                    <AlertTitle>Important Review Notice</AlertTitle>
+                    <AlertDescription>
+                      Your claim has been submitted successfully. This confirmation does not mean
+                      that the claim has been approved or settled. The claim will be reviewed
+                      according to the applicable insurance policy and authorised claims process.
+                    </AlertDescription>
                   </Alert>
-                  <Button onClick={() => navigate(`/claims/${submittedClaim.claim.id}`)}>
-                    Track This Claim
-                  </Button>
+                  <div className="flex flex-wrap gap-3">
+                    <Button onClick={() => navigate(`/claims/${submittedClaim.claim.id}`)}>
+                      View Claim
+                    </Button>
+                    <Button variant="outline" onClick={() => navigate("/claims")}>
+                      Go to My Claims
+                    </Button>
+                    <Button variant="ghost" onClick={() => navigate("/customer/dashboard")}>
+                      Return to Dashboard
+                    </Button>
+                  </div>
                 </div>
               )}
 

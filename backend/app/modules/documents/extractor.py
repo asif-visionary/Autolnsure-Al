@@ -87,6 +87,15 @@ _CLASSIFICATION_SIGNATURES: dict[str, tuple[tuple[str, float], ...]] = {
         ("assessed amount", 0.25),
         ("loss assessment", 0.25),
     ),
+    "driving_licence": (
+        ("driving licence", 0.40),
+        ("driving license", 0.40),
+        ("dl no", 0.30),
+        ("non-transport", 0.20),
+        ("valid till", 0.20),
+        ("date of birth", 0.15),
+        ("issuing authority", 0.20),
+    ),
 }
 
 
@@ -118,6 +127,8 @@ _FIR_NO_RE = re.compile(r"(?:FIR|Report|GD)\s*(?:No|Number|#)[:\s-]*([A-Z0-9/-]{
 _DATE_RE = re.compile(r"\b(\d{2}[/-]\d{2}[/-]\d{4}|\d{4}-\d{2}-\d{2})\b")
 _AMOUNT_RE = re.compile(r"(?:INR|Rs\.?|₹)\s*([0-9,]+(?:\.\d{1,2})?)", re.IGNORECASE)
 _CHASSIS_RE = re.compile(r"(?:Chassis|VIN)\s*(?:No|Number)?[:\s-]*([A-HJ-NPR-Z0-9]{8,17})", re.IGNORECASE)
+_ENGINE_RE = re.compile(r"(?:Engine)\s*(?:No|Number)?[:\s-]*([A-Z0-9]{6,17})", re.IGNORECASE)
+_DL_NO_RE = re.compile(r"\b([A-Z]{2}[-\s]?\d{2}[-\s]?(?:19|20)\d{2}[-\s]?\d{6,8})\b")
 
 
 def _find_line_for_match(lines: list[OCRLine], needle: str) -> OCRLine | None:
@@ -226,18 +237,65 @@ def extract_structured_fields(
             val = ch_m.group(1).strip()
             masked = f"{'*' * max(0, len(val) - 4)}{val[-4:]}"
             _add("vin_or_chassis", masked, "masked_identifier", _find_line_for_match(all_lines, ch_m.group(1)))
-        for kw, fname in (("fuel", "fuel_type"), ("maker", "manufacturer"), ("manufacturer", "manufacturer"), ("model", "model")):
+        eng_m = _ENGINE_RE.search(full_text)
+        if eng_m:
+            eval_s = eng_m.group(1).strip()
+            masked_eng = f"{'*' * max(0, len(eval_s) - 4)}{eval_s[-4:]}"
+            _add("engine_number", masked_eng, "masked_identifier", _find_line_for_match(all_lines, eng_m.group(1)))
+        for kw, fname in (
+            ("owner", "registered_owner_name"),
+            ("fuel", "fuel_type"),
+            ("maker", "manufacturer"),
+            ("manufacturer", "manufacturer"),
+            ("model", "model"),
+            ("vehicle class", "vehicle_class"),
+        ):
             for ln in all_lines:
                 if kw in ln.text.lower() and ":" in ln.text:
                     part = ln.text.split(":", 1)[1].strip()
                     if part:
                         _add(fname, part[:80], "string", ln)
                         break
+        dates = _DATE_RE.findall(full_text)
+        if dates:
+            _add("registration_date", dates[0], "date", _find_line_for_match(all_lines, dates[0]))
+
+    elif document_type in ("driving_licence",):
+        dl_m = _DL_NO_RE.search(full_text.upper())
+        if dl_m:
+            dl_val = re.sub(r"[\s-]+", "", dl_m.group(1))
+            masked_dl = f"{'*' * max(0, len(dl_val) - 4)}{dl_val[-4:]}"
+            _add("driving_licence_number", masked_dl, "masked_identifier", _find_line_for_match(all_lines, dl_m.group(1)))
+        for kw, fname in (
+            ("name", "holder_name"),
+            ("authority", "issuing_authority"),
+            ("class", "vehicle_class"),
+        ):
+            for ln in all_lines:
+                if kw in ln.text.lower() and ":" in ln.text:
+                    part = ln.text.split(":", 1)[1].strip()
+                    if part:
+                        _add(fname, part[:80], "string", ln)
+                        break
+        dates = _DATE_RE.findall(full_text)
+        if len(dates) >= 1:
+            _add("date_of_birth", dates[0], "date", _find_line_for_match(all_lines, dates[0]))
+        if len(dates) >= 2:
+            _add("issue_date", dates[1], "date", _find_line_for_match(all_lines, dates[1]))
+        if len(dates) >= 3:
+            _add("validity_date", dates[2], "date", _find_line_for_match(all_lines, dates[2]))
 
     elif document_type in ("fir_police_report", "accident_report"):
         rep_m = _FIR_NO_RE.search(full_text)
         if rep_m:
             _add("report_reference", rep_m.group(1).strip(), "string", _find_line_for_match(all_lines, rep_m.group(1)))
+        for kw, fname in (("police station", "police_station"), ("complainant", "complainant_name")):
+            for ln in all_lines:
+                if kw in ln.text.lower() and ":" in ln.text:
+                    part = ln.text.split(":", 1)[1].strip()
+                    if part:
+                        _add(fname, part[:80], "string", ln)
+                        break
         dates = _DATE_RE.findall(full_text)
         if dates:
             _add("incident_date", dates[0], "date", _find_line_for_match(all_lines, dates[0]))

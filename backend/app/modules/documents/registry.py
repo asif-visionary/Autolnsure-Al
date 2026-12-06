@@ -23,6 +23,7 @@ DOCUMENT_TYPE_REGISTRY: dict[str, DocumentTypeSpec] = {
     "policy_endorsement": DocumentTypeSpec("policy_endorsement", "Policy Endorsement", "policy", True, "Endorsement or modification document."),
     "renewal_document": DocumentTypeSpec("renewal_document", "Renewal Document", "policy", True, "Policy renewal notice or certificate."),
     "rc_book": DocumentTypeSpec("rc_book", "Registration Certificate (RC)", "vehicle", True, "Official vehicle registration certificate."),
+    "driving_licence": DocumentTypeSpec("driving_licence", "Driving Licence", "claim", True, "Government-issued motor driving licence."),
     "purchase_invoice": DocumentTypeSpec("purchase_invoice", "Vehicle Purchase Invoice", "vehicle", True, "Dealer invoice for vehicle purchase."),
     "fir_police_report": DocumentTypeSpec("fir_police_report", "FIR / Police Report", "claim", True, "Police First Information Report or GD entry."),
     "accident_report": DocumentTypeSpec("accident_report", "Accident Report", "claim", True, "Written accident report or spot panchnama."),

@@ -115,7 +115,7 @@ def build_features_from_claim_records(
     if acc_type not in SUPPORTED_ACCIDENT_TYPES:
         acc_type = "other_covered"
 
-    deductible_inr = float(policy_deductible_paise or 100_000) / 100.0
+    deductible_inr = float(100_000 if policy_deductible_paise is None else policy_deductible_paise) / 100.0
     idv_inr = float(policy_idv_paise or 50_000_000) / 100.0
     if idv_inr <= 0 or idv_inr > 50_000_000:
         ood.append("Policy IDV is outside supported range.")

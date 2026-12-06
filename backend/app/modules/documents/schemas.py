@@ -12,6 +12,7 @@ DocumentCategoryLiteral = Literal[
     "policy_endorsement",
     "renewal_document",
     "rc_book",
+    "driving_licence",
     "purchase_invoice",
     "fir_police_report",
     "accident_report",

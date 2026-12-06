@@ -3,10 +3,11 @@
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, status
+from fastapi import APIRouter, Depends, Header, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.logging import hash_ip
 from app.core.rate_limit import rate_limiter
 from app.core.security import CurrentPrincipal, require_roles
 from app.modules.health.schemas import (
@@ -168,8 +169,11 @@ async def estimate_health_tax(
 @router.post("/health/assistant/chat", response_model=HealthAssistantChatResponse)
 async def health_assistant_chat(
     payload: HealthAssistantChatRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> HealthAssistantChatResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    rate_limiter.check(f"health_kb_chat:{hash_ip(client_ip)}", max_requests=30, window_seconds=60)
     return HealthInsuranceService(db).chat_health_assistant(payload.message, payload.language)
 
 

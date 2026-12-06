@@ -23,6 +23,9 @@ EvidenceCategoryLiteral = Literal[
     "fir_police_report",
     "repair_estimate",
     "inspection_document",
+    "driving_licence",
+    "rc_book",
+    "policy_document",
     "supporting_evidence",
 ]
 
@@ -40,6 +43,9 @@ class ClaimCircumstancesInput(BaseModel):
     vehicle_drivable: bool = True
     towing_needed: bool = False
     repair_garage_name: str | None = Field(default=None, max_length=150)
+    driver_name: str | None = Field(default=None, max_length=120)
+    driver_relationship: str | None = Field(default=None, max_length=48)
+    driving_licence_available: bool | None = None
 
 
 class ClaimThirdPartyInput(BaseModel):
@@ -120,6 +126,17 @@ class ClaimSubmitRequest(BaseModel):
 
     declaration_accepted: Literal[True]
     declaration_version: str = Field(default="v1.0", max_length=32)
+
+
+class MotorClaimDirectSubmitRequest(ClaimDraftCreateRequest):
+    """Single-call transactional Motor Claim submission payload."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    accident_at: datetime  # required on direct submit
+    declaration_accepted: Literal[True]
+    declaration_version: str = Field(default="v1.0", max_length=32)
+    supplemental_reason: str | None = Field(default=None, max_length=300)
 
 
 class ClaimDocumentUploadUrlRequest(BaseModel):

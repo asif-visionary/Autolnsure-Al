@@ -26,6 +26,7 @@ from app.core.exceptions import (
     validation_exception_handler,
 )
 from app.core.logging import configure_logging, get_logger
+from app.modules.admin.router import router as admin_router
 from app.modules.assistant.router import router as assistant_router
 from app.modules.claims.router import router as claims_router
 from app.modules.customers.router import router as customers_router
@@ -36,6 +37,7 @@ from app.modules.identity.router import router as identity_router
 from app.modules.intelligence.router import router as intelligence_router
 from app.modules.life.router import router as life_router
 from app.modules.location.router import router as location_router
+from app.modules.motor.ml.router import router as motor_ml_router
 from app.modules.location.service import close_shared_location_http_client
 from app.modules.payments.router import router as payments_router
 from app.modules.phase9.router import router as phase9_router
@@ -150,8 +152,10 @@ def create_app() -> FastAPI:
     app.include_router(phase9_router, prefix="/api/v1")
     app.include_router(location_router, prefix="/api/v1")
     app.include_router(staff_router, prefix="/api/v1")
+    app.include_router(admin_router, prefix="/api/v1")
     app.include_router(health_router, prefix="/api/v1")
     app.include_router(life_router, prefix="/api/v1")
+    app.include_router(motor_ml_router, prefix="/api/v1")
     return app
 
 
