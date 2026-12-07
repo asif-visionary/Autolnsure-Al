@@ -321,16 +321,16 @@ async def test_runtime_role_internal_table_operations() -> None:
                 text(
                     """
                     INSERT INTO notification_webhook_events
-                        (id, provider_name, provider_event_id, signature_verified, payload_json, processing_status)
+                        (id, provider_name, provider_event_id, event_type, signature_verified, payload_json, processed_status)
                     VALUES
-                        (:id, 'brevo', :peid, true, '{}'::jsonb, 'received')
+                        (:id, 'brevo', :peid, 'delivered', true, '{}'::jsonb, 'received')
                     """
                 ),
                 {"id": event_id, "peid": prov_event_id},
             )
             row = (
                 await conn.execute(
-                    text("SELECT processing_status FROM notification_webhook_events WHERE id = :id"),
+                    text("SELECT processed_status FROM notification_webhook_events WHERE id = :id"),
                     {"id": event_id},
                 )
             ).scalar_one()
@@ -338,7 +338,7 @@ async def test_runtime_role_internal_table_operations() -> None:
 
             # 2. UPDATE on notification_webhook_events
             await conn.execute(
-                text("UPDATE notification_webhook_events SET processing_status = 'processed' WHERE id = :id"),
+                text("UPDATE notification_webhook_events SET processed_status = 'processed' WHERE id = :id"),
                 {"id": event_id},
             )
 
