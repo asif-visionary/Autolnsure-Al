@@ -1,7 +1,7 @@
 # AutoInsure AI — System Architecture & Audit Traceability
 
-**Version:** 2.0.0  
-**Last Verified:** 2026-12-01  
+**Version:** 2.1.0  
+**Last Verified:** 2026-12-07  
 **Architecture Style:** Modular Monolith (FastAPI + React/Vite SPA + Supabase PostgreSQL/Auth/Storage)
 
 ---
@@ -14,7 +14,7 @@
 | Frontend | React `18.3.1`, TypeScript `5.7.2`, Vite `6.0.7`, Tailwind CSS `3.4.17` | `frontend/package.json` |
 | UI & Routing | `shadcn/ui` (Radix UI), `lucide-react`, `react-router-dom` `7.1.1`, `@tanstack/react-query` `5.62.7` | `frontend/package.json` |
 | Backend | FastAPI `>=0.115.0`, Python `3.12.10` (`>=3.11`), Pydantic v2 `>=2.9.0` | `backend/pyproject.toml` |
-| Persistence | SQLAlchemy `>=2.0.36` async (`asyncpg`), Alembic `>=1.14.0` (`0001`–`0015`) | `backend/alembic/versions/` |
+| Persistence | SQLAlchemy `>=2.0.36` async (`asyncpg`), Alembic `>=1.14.0` (`0001`–`0028`) | `backend/alembic/versions/` |
 | Auth & DB | Supabase Auth (JWKS JWT verification) + PostgreSQL + RLS (`autoinsure_app` role) | `backend/app/core/security.py` |
 | AI / ML / OCR | Ollama (`gemma3:4b`, `embeddinggemma`), `IsolationForest` / ML predictor, PaddleOCR config | `backend/app/core/config.py` |
 | Payments & Deploy | Razorpay test/live HMAC verification, Vercel (`vercel.json` + `api/index.py`) | `vercel.json`, `backend/app/modules/payments/` |
@@ -22,7 +22,7 @@
 ### 1.2 Implementation Status Matrix
 | Component | Status | Notes |
 |---|---|---|
-| Shared Auth, RBAC, RLS, Audit, Rate Limiting | **Existing and verified** | 5 roles (`customer`, `claims_officer`, `investigator`, `underwriter`, `admin`) |
+| Shared Auth, RBAC, RLS, Audit, Rate Limiting | **Existing and verified** | 10 roles (`customer`, 7 staff roles, `admin`, `super_admin`) + AAL2 MFA & RLS (`0001`–`0028`) |
 | Motor Insurance (`vehicles`, `policies`, `claims`, `intelligence`, `staff`) | **Existing and verified** | Claim prediction, `IsolationForest` fraud anomaly, reserve estimation, staff review |
 | Health Insurance (`health` module + migration `0014`) | **Existing and verified** | Products, estimator, compare, `demo_issued` policies, claims, 80D/80C, EN/TA AI |
 | Life Insurance (`life` module + migration `0015`) | **Existing and verified** | 9 categories, term/PV calculators, nominees, death claims, 80C/10(10D), EN/TA AI |
@@ -216,9 +216,46 @@ flowchart LR
 ### Diagram 12 — Deployment Architecture
 ```mermaid
 flowchart TB
-    Dev["Vercel CDN / Frontend Hosting (frontend/dist)"] --> BE["FastAPI Backend (api/index.py / Container)"]
+    Dev["Vercel CDN / Nginx Container (frontend/dist)"] --> BE["FastAPI Backend (api/index.py / backend/Dockerfile)"]
     BE --> Supa["Managed Supabase (PostgreSQL + RLS + Auth + Storage)"]
-    BE --> AIHost["Controlled AI Runtime (Ollama Gemma 3 4B)"]
-    BE --> PayExt["Razorpay API & Webhooks"]
-    BE --> Obs["Structured Logs (structlog) & Health Probes (/api/v1/health/*)"]
+    BE --> AIHost["Controlled AI Runtime (Ollama Gemma 3 4B / Gemini)"]
+    BE --> PayExt["Razorpay API & HMAC Webhooks"]
+    BE --> Obs["Structured Logs (structlog), TelemetryRegistry & Health Probes (/api/v1/health/*)"]
+```
+
+### Diagram 13 — Operations, Finance Governance, Monitoring & Pilot/Release Architecture
+```mermaid
+flowchart TB
+    subgraph Portals["Role-Restricted Portals"]
+        CP["Customer Portal"]
+        SP["Staff Portal (8 Roles)"]
+        AP["Admin Portal (Exceptions, SLA, Staff)"]
+        FP["Finance Portal (Maker-Checker & Reconciliation)"]
+        SAP["Super Admin Portal (Governance & Security)"]
+    end
+
+    subgraph Controls["Backend Security & Release Gates"]
+        RBAC["JWKS Auth + DB RBAC + AAL2 MFA"]
+        Gate["Pilot Feature & Cohort Gate (feature_flags)"]
+        Aud["Immutable Audit Trails & RLS (0001..0028)"]
+    end
+
+    subgraph Observability["Telemetry, Alerting & Incident Response"]
+        Tel["TelemetryRegistry (P50/P95/P99, 5xx, 401/403)"]
+        FE["Frontend ErrorBoundary (/telemetry/client-events)"]
+        Alt["Alert Evaluator -> super_admin_platform_alerts"]
+        Inc["Security Incidents & Maintenance Windows"]
+    end
+
+    CP --> RBAC
+    SP --> RBAC
+    AP --> RBAC
+    FP --> RBAC
+    SAP --> RBAC
+    RBAC --> Gate
+    Gate --> Aud
+    RBAC --> Tel
+    FE --> Tel
+    Tel --> Alt
+    Alt --> Inc
 ```

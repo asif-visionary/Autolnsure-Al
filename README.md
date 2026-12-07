@@ -6,8 +6,16 @@ AutoInsure AI is a full-stack, financial-grade automobile, health, and life insu
 
 - **Frontend:** React `18.3.1`, TypeScript `5.7.2`, Vite `6.0.7`, Tailwind CSS, Radix UI (`shadcn/ui` primitives), React Router `7.1.1`, TanStack Query `5.62.7`, React Hook Form + Zod `4.6.7`, MapLibre GL JS `6.20.0`, Cloudflare Turnstile (`@marsidev/react-turnstile`), Vitest `4.1.12`.
 - **Backend:** FastAPI (`>=0.115.0`), SQLAlchemy 2 (`>=2.0.36`, asyncpg / psycopg / aiosqlite), Alembic (`>=1.14.0`), Pydantic v2, PyJWT (`RS256`/`ES256` JWKS), `structlog`, `google-genai`, PaddleOCR / XGBoost / scikit-learn / SHAP (worker/local ML runtime).
-- **Database & Auth:** Supabase PostgreSQL with Row-Level Security (`FORCE ROW LEVEL SECURITY`), pgTAP RLS tests (`supabase/tests/`), private storage buckets (`customer-avatars`, `customer-documents`).
-- **Deployment:** Vercel (`vercel.json` + `api/index.py` Python 3.12 serverless entrypoint + `frontend/dist` static output) & GitHub Actions SAST/SCA (`.github/workflows/security-sast.yml`).
+- **Database & Auth:** Supabase PostgreSQL with Row-Level Security (`FORCE ROW LEVEL SECURITY` / `ENABLE ROW LEVEL SECURITY` across `0001..0028`), pgTAP RLS tests (`supabase/tests/`), private storage buckets (`customer-avatars`, `customer-documents`).
+- **Observability & Governance:** Structured JSON logging (`structlog`) with recursive PII/secret redaction, `X-Request-ID` & `X-Trace-ID` correlation, in-process SLI telemetry (`P50`/`P95`/`P99`), deduplicated `PlatformAlert` & `SecurityIncident` lifecycle, and server-side pilot feature/cohort gates (`feature_flags` + `enforce_pilot_feature_gate`).
+- **Deployment:** Production containers (`backend/Dockerfile`, `frontend/Dockerfile` + `frontend/nginx.conf`), Vercel (`vercel.json` + `api/index.py` Python 3.12 serverless entrypoint + `frontend/dist`), and GitHub Actions SAST/SCA (`.github/workflows/security-sast.yml`).
+
+## Portals & Core Capabilities
+
+- **Customer Portal:** Onboarding, profile/avatar vault, vehicles & policies, Motor/Health/Life claim submission & tracking, private document uploads, Razorpay checkout & receipts, roadside/garage/repair services, grievances, and InsureMate AI assistant.
+- **Staff Portal (8 Roles):** Claims Officer, Underwriter, Document Verification Officer, Fraud & Risk Analyst, Customer Support Executive, Finance Officer, Operations Supervisor, and Authorised Reviewer with granular RBAC and AAL2 MFA enforcement for privileged roles in staging/production.
+- **Admin & Super Admin Portals:** Staff/department/role management, operational exceptions & escalations, SLA monitoring & bottleneck analytics, platform health, security incidents, maintenance windows, alert evaluation, and global audit history.
+- **Finance Portal:** Settlement eligibility, beneficiary verification, maker-checker approvals, idempotent payout attempts, webhook verification, and bank/provider reconciliation.
 
 ## Repository Structure
 
@@ -16,13 +24,15 @@ AutoInsure AI/
 ├── .github/workflows/    # SAST, CodeQL v4, Gitleaks, npm/pip-audit CI gates
 ├── api/index.py          # Vercel Python 3.12 FastAPI serverless entrypoint
 ├── backend/
-│   ├── alembic/          # 15 PostgreSQL schema & RLS migrations (0001..0015)
-│   ├── app/              # Modular monolith (core + 17 domain modules + services)
-│   ├── tests/            # Pytest unit, integration, RBAC, IDOR, and audit suites
+│   ├── alembic/          # 28 PostgreSQL schema & RLS hardening migrations (0001..0028)
+│   ├── app/              # Modular monolith (core security/telemetry/pilot + domain modules)
+│   ├── Dockerfile        # Production non-root FastAPI container
 │   └── pyproject.toml    # Backend package, Ruff, Mypy, Pytest config
-├── docs/                 # Architecture, PRD, security, DB, API, bug-report, changelog
+├── docs/                 # Architecture, security, operations, UAT, pilot, and release docs
 ├── frontend/
-│   ├── src/              # React pages, components, contexts, services, tests
+│   ├── src/              # React pages, components, contexts, services, telemetry, tests
+│   ├── Dockerfile        # Multi-stage Node 20 -> Nginx 1.27 SPA container
+│   ├── nginx.conf        # SPA fallback, immutable asset caching, and security headers
 │   ├── package.json      # Frontend dependencies & scripts
 │   └── vite.config.ts    # Vite build & manualChunks config
 ├── infra/                # Local PostgreSQL + Redis docker-compose
@@ -98,7 +108,19 @@ AutoInsure AI/
 - **Build Command:** `cd frontend && npm ci && npm run build`
 - **Output Directory:** `frontend/dist`
 - **Python Serverless Entry:** `api/index.py` (restores `/api/*` paths rewritten by Vercel)
-- **Required Production Env Vars (`APP_ENV=production`):** `DATABASE_URL` (or `DB_*`), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_ORIGINS`, `POLICY_REF_HMAC_KEY`, `POLICY_REF_ENCRYPTION_KEY`, `AVATAR_STORAGE_BACKEND=supabase_storage`, `AVATAR_SIGNING_SECRET`, `DOCUMENT_STORAGE_BACKEND=supabase_storage`, `DOCUMENT_SIGNING_SECRET`, `INTERNAL_SERVICE_TOKEN`.
+- **Required Production Env Vars (`APP_ENV=production`):** `DATABASE_URL` (or `DB_*`), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_ORIGINS`, `POLICY_REF_HMAC_KEY`, `POLICY_REF_ENCRYPTION_KEY`, `AVATAR_STORAGE_BACKEND=supabase_storage`, `AVATAR_SIGNING_SECRET`, `DOCUMENT_STORAGE_BACKEND=supabase_storage`, `DOCUMENT_SIGNING_SECRET`, `INTERNAL_SERVICE_TOKEN`, `NOTIFICATION_WEBHOOK_SECRET`.
+
+## Health, Telemetry & Documentation
+
+- **Health & Monitoring Endpoints:**
+  - `GET /api/v1/health/live` (liveness), `GET /api/v1/health/ready` (database readiness), `GET /api/v1/health/deps` (dependency status without secrets)
+  - `POST /api/v1/telemetry/client-events` (PII-free frontend error telemetry)
+  - `GET /api/v1/super-admin/monitoring/metrics` & `POST /api/v1/super-admin/monitoring/evaluate-alerts` (Super Admin SLIs and deduplicated alerting)
+- **Operational & Governance Docs:**
+  - Architecture: [`docs/architecture.md`](docs/architecture.md)
+  - Security & RLS Audits: [`docs/security/`](docs/security/security_audit_report.md)
+  - Monitoring & Incident Runbooks: [`docs/operations/`](docs/operations/monitoring_architecture.md)
+  - UAT, Pilot & Release Governance: [`docs/uat/`](docs/uat/uat_final_report.md), [`docs/pilot/`](docs/pilot/pilot_results_report.md), [`docs/release/`](docs/release/release_execution_report.md)
 
 ## Development Role-Based Demo Accounts
 
