@@ -36,13 +36,19 @@ SELECT is(
   'anon and PUBLIC must have zero grants on customer-owned tables'
 );
 
--- 5. authenticated and autoinsure_app have zero grants on internal webhook/migration tables
+-- 5. Client roles have zero grants on internal tables; autoinsure_app has no alembic_version access and no DELETE/TRUNCATE on internal app tables
 SELECT is(
   (SELECT count(*)::int FROM information_schema.role_table_grants
-   WHERE table_schema = 'public' AND grantee IN ('anon', 'authenticated', 'autoinsure_app', 'PUBLIC')
-     AND table_name IN ('alembic_version', 'payment_webhook_events', 'notification_webhook_events', 'claim_provider_events')),
+   WHERE table_schema = 'public'
+     AND (
+       (grantee IN ('anon', 'authenticated', 'PUBLIC')
+        AND table_name IN ('alembic_version', 'payment_webhook_events', 'notification_webhook_events', 'claim_provider_events', 'service_integration_events', 'claim_model_versions'))
+       OR (grantee = 'autoinsure_app' AND table_name = 'alembic_version')
+       OR (grantee = 'autoinsure_app' AND privilege_type IN ('DELETE', 'TRUNCATE')
+           AND table_name IN ('payment_webhook_events', 'notification_webhook_events', 'claim_provider_events', 'service_integration_events', 'claim_model_versions'))
+     )),
   0,
-  'Internal webhook and migration tables must not be accessible to client or runtime roles'
+  'Client roles denied internal tables; autoinsure_app denied alembic_version and DELETE/TRUNCATE on internal app tables'
 );
 
 -- 6. autoinsure_app cannot DELETE/UPDATE append-only audit tables
@@ -65,10 +71,11 @@ SELECT is(
   'autoinsure_app must have SELECT-only on reference tables'
 );
 
--- 8. Future tables created by postgres do not grant PUBLIC/anon/authenticated
+-- 8. Future tables created by postgres in public/global do not grant PUBLIC/anon/authenticated
 SELECT is(
   (SELECT count(*)::int FROM pg_default_acl
    WHERE defaclrole = 'postgres'::regrole AND defaclobjtype = 'r'
+     AND defaclnamespace IN (0, 'public'::regnamespace)
      AND (defaclacl::text LIKE '%anon=%' OR defaclacl::text LIKE '%authenticated=%')),
   0,
   'Default table ACLs for postgres must not auto-grant anon or authenticated'

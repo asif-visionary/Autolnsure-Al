@@ -38,17 +38,17 @@ from app.core.config import get_settings  # noqa: E402
 from app.core.database import Base, get_db  # noqa: E402
 from app.core.rate_limit import rate_limiter  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.modules.admin import models as _admin_models  # noqa: E402, F401
 from app.modules.claims import models as _claims_models  # noqa: E402, F401
 from app.modules.dashboard import models as _dashboard_models  # noqa: E402, F401
 from app.modules.documents import models as _documents_models  # noqa: E402, F401
+from app.modules.fraud import models as _fraud_models  # noqa: E402, F401
 from app.modules.insurance import models as _insurance_models  # noqa: E402, F401
 from app.modules.intelligence import models as _intelligence_models  # noqa: E402, F401
-from app.modules.motor.ml import models as _motor_ml_models  # noqa: E402, F401
 from app.modules.motor.assessments import models as _motor_assess_models  # noqa: E402, F401
 from app.modules.motor.decisions import models as _motor_dec_models  # noqa: E402, F401
-from app.modules.fraud import models as _fraud_models  # noqa: E402, F401
+from app.modules.motor.ml import models as _motor_ml_models  # noqa: E402, F401
 from app.modules.payments import models as _payments_models  # noqa: E402, F401
-from app.modules.admin import models as _admin_models  # noqa: E402, F401
 from app.modules.phase9 import models as _phase9_models  # noqa: E402, F401
 from app.modules.staff import models as _staff_models  # noqa: E402, F401
 

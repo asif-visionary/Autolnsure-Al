@@ -19,8 +19,8 @@ jobs:
           node-version: "20"
       - name: Install backend dependencies
         run: |
-          python -m pip install -r requirements.txt
-          python -m pip install pytest ruff mypy
+          python -m pip install --upgrade pip
+          python -m pip install -e "./backend[dev]"
       - name: Run Ruff & Environment Isolation Tests
         env:
           APP_ENV: test
