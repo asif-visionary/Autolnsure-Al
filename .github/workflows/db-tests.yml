@@ -44,6 +44,35 @@ jobs:
           DATABASE_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:54322/postgres
         run: alembic upgrade head
 
+      - name: Print PostgreSQL RLS and privilege diagnostics
+        env:
+          DIAG_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          python -c '
+          import os, psycopg
+          with psycopg.connect(os.environ["DIAG_DATABASE_URL"]) as conn:
+              with conn.cursor() as cur:
+                  print("=== 1. Public tables without RLS ===")
+                  cur.execute("SELECT n.nspname, c.relname, c.relrowsecurity, c.relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = '\''public'\'' AND c.relkind = '\''r'\'' AND NOT c.relrowsecurity ORDER BY c.relname;")
+                  print(cur.fetchall())
+
+                  print("=== 2. Default table ACLs for postgres ===")
+                  cur.execute("SELECT pg_get_userbyid(d.defaclrole), n.nspname, d.defaclobjtype, d.defaclacl::text FROM pg_default_acl d LEFT JOIN pg_namespace n ON n.oid = d.defaclnamespace WHERE d.defaclrole = '\''postgres'\''::regrole AND d.defaclobjtype = '\''r'\'';")
+                  print(cur.fetchall())
+
+                  print("=== 3. Grants on internal webhook & migration tables ===")
+                  cur.execute("SELECT table_name, grantee, privilege_type FROM information_schema.role_table_grants WHERE table_schema = '\''public'\'' AND grantee IN ('\''anon'\'', '\''authenticated'\'', '\''autoinsure_app'\'', '\''PUBLIC'\'') AND table_name IN ('\''alembic_version'\'', '\''payment_webhook_events'\'', '\''notification_webhook_events'\'', '\''claim_provider_events'\'') ORDER BY table_name, grantee, privilege_type;")
+                  print(cur.fetchall())
+
+                  print("=== 4. Existing policies on grievances ===")
+                  cur.execute("SELECT policyname, roles, cmd, qual, with_check FROM pg_policies WHERE schemaname = '\''public'\'' AND tablename = '\''grievances'\'';")
+                  print(cur.fetchall())
+
+                  print("=== 5. authenticated DELETE privilege on grievances ===")
+                  cur.execute("SELECT has_table_privilege('\''authenticated'\'', '\''public.grievances'\'', '\''DELETE'\'');")
+                  print(cur.fetchall())
+          '
+
       - name: Run pgTAP database security tests
         run: supabase test db --local
 

@@ -23,6 +23,9 @@ VALUES
   (gen_random_uuid(), 'GRV-PGTAP-A', '11111111-1111-1111-1111-111111111111', 'claim_delay', 'Subj A', 'Desc A', 'idem-a'),
   (gen_random_uuid(), 'GRV-PGTAP-B', '22222222-2222-2222-2222-222222222222', 'claim_delay', 'Subj B', 'Desc B', 'idem-b');
 
+-- Temporary transaction-scoped DELETE grant to verify RLS blocks cross-customer deletion (rolled back at end)
+GRANT DELETE ON TABLE public.grievances TO authenticated;
+
 -- 1. Missing JWT identity denies access (auth.uid() IS NULL -> 0 rows)
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '', true);
