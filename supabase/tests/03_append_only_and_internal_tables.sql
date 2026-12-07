@@ -18,6 +18,9 @@ VALUES
   (gen_random_uuid(), '44444444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333', 'customer', 'u1', 'Visible msg', 'customer_visible'),
   (gen_random_uuid(), '44444444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333', 'staff', 's1', 'Internal fraud note', 'internal_only');
 
+-- Temporary transaction-scoped UPDATE/DELETE grants to verify RLS append-only enforcement (rolled back at end)
+GRANT UPDATE, DELETE ON TABLE public.auth_audit_events TO authenticated;
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', true);
 SELECT set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}', true);
