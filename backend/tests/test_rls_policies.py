@@ -291,3 +291,70 @@ async def test_connection_pool_rls_context_isolation() -> None:
             assert sub_after_rollback is None
     finally:
         await engine.dispose()
+
+
+@pytest.mark.skipif(
+    not os.getenv("TEST_DATABASE_URL"),
+    reason="TEST_DATABASE_URL not set; skipping live PostgreSQL runtime-role integration test.",
+)
+async def test_runtime_role_internal_table_operations() -> None:
+    """Verify autoinsure_app can SELECT/INSERT/UPDATE internal webhook tables but cannot DELETE or read alembic_version."""
+    from sqlalchemy.exc import DBAPIError
+
+    db_url = os.environ["TEST_DATABASE_URL"]
+    engine = create_async_engine(db_url, future=True)
+    event_id = str(uuid4())
+    prov_event_id = f"rt-evt-{uuid4().hex[:12]}"
+
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(text("SET LOCAL ROLE autoinsure_app;"))
+
+            # 1. INSERT & SELECT on notification_webhook_events
+            await conn.execute(
+                text(
+                    """
+                    INSERT INTO notification_webhook_events
+                        (id, provider_name, provider_event_id, signature_verified, payload_json, processing_status)
+                    VALUES
+                        (:id, 'brevo', :peid, true, '{}'::jsonb, 'received')
+                    """
+                ),
+                {"id": event_id, "peid": prov_event_id},
+            )
+            row = (
+                await conn.execute(
+                    text("SELECT processing_status FROM notification_webhook_events WHERE id = :id"),
+                    {"id": event_id},
+                )
+            ).scalar_one()
+            assert row == "received"
+
+            # 2. UPDATE on notification_webhook_events
+            await conn.execute(
+                text("UPDATE notification_webhook_events SET processing_status = 'processed' WHERE id = :id"),
+                {"id": event_id},
+            )
+
+            # 3. DELETE on notification_webhook_events must be denied (42501)
+            try:
+                await conn.execute(text("SAVEPOINT sp_del;"))
+                await conn.execute(
+                    text("DELETE FROM notification_webhook_events WHERE id = :id"),
+                    {"id": event_id},
+                )
+                raise AssertionError("autoinsure_app was unexpectedly allowed to DELETE notification_webhook_events")
+            except DBAPIError:
+                await conn.execute(text("ROLLBACK TO SAVEPOINT sp_del;"))
+
+            # 4. SELECT on alembic_version must be denied (42501)
+            try:
+                await conn.execute(text("SAVEPOINT sp_alembic;"))
+                await conn.execute(text("SELECT version_num FROM alembic_version"))
+                raise AssertionError("autoinsure_app was unexpectedly allowed to SELECT alembic_version")
+            except DBAPIError:
+                await conn.execute(text("ROLLBACK TO SAVEPOINT sp_alembic;"))
+
+            await conn.rollback()
+    finally:
+        await engine.dispose()
