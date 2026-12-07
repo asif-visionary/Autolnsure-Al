@@ -37,3 +37,5 @@ docs/acc_pass.txt
 
 # Machine-readable security scan artifacts
 reports/
+
+.vercel
