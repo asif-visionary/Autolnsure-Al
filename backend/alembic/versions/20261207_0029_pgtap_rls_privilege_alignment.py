@@ -95,6 +95,26 @@ def upgrade() -> None:
             """  # noqa: S608
         op.execute(stmt)
 
+    # 4. Enforce least-privilege authenticated grants on Phase 1 identity/audit tables (0001 only revoked PUBLIC, anon)
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+                IF to_regclass('public.user_roles') IS NOT NULL THEN
+                    EXECUTE 'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public.user_roles FROM authenticated';
+                END IF;
+                IF to_regclass('public.auth_audit_events') IS NOT NULL THEN
+                    EXECUTE 'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public.auth_audit_events FROM authenticated';
+                END IF;
+                IF to_regclass('public.customer_profiles') IS NOT NULL THEN
+                    EXECUTE 'REVOKE INSERT, DELETE, TRUNCATE ON TABLE public.customer_profiles FROM authenticated';
+                END IF;
+            END IF;
+        END $$;
+        """
+    )
+
 
 def downgrade() -> None:
     if op.get_bind().dialect.name != "postgresql":

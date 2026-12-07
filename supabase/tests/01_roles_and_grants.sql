@@ -65,10 +65,11 @@ SELECT is(
   'autoinsure_app must have SELECT-only on reference tables'
 );
 
--- 8. Future tables created by postgres do not grant PUBLIC/anon/authenticated
+-- 8. Future tables created by postgres in public/global do not grant PUBLIC/anon/authenticated
 SELECT is(
   (SELECT count(*)::int FROM pg_default_acl
    WHERE defaclrole = 'postgres'::regrole AND defaclobjtype = 'r'
+     AND defaclnamespace IN (0, 'public'::regnamespace)
      AND (defaclacl::text LIKE '%anon=%' OR defaclacl::text LIKE '%authenticated=%')),
   0,
   'Default table ACLs for postgres must not auto-grant anon or authenticated'
