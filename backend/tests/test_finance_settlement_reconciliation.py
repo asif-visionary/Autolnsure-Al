@@ -6,6 +6,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,7 +62,7 @@ async def _make_user(
 
 
 async def test_finance_settlement_maker_checker_payout_webhook_and_reconciliation(
-    client: AsyncClient, db_session: AsyncSession
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fin1_id, fin1_headers = await _make_user(
         client,
@@ -367,7 +368,10 @@ async def test_finance_settlement_maker_checker_payout_webhook_and_reconciliatio
     ).status_code == 404
 
     # 6. Webhook Verification
-    secret = get_settings().razorpay_webhook_secret or "sandbox_payout_webhook_secret"
+    if not get_settings().razorpay_webhook_secret:
+        monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "sandbox_payout_webhook_secret")
+        get_settings.cache_clear()
+    secret = get_settings().razorpay_webhook_secret
     wh_payload = json.dumps(
         {
             "event_id": f"evt_{uuid4().hex[:10]}",

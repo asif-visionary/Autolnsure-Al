@@ -35,7 +35,7 @@ jobs:
 
       - name: Install backend dependencies
         working-directory: backend
-        run: python -m pip install -e ".[dev]" numpy
+        run: python -m pip install -e ".[dev]" numpy scikit-learn joblib xgboost shap pypdfium2
 
       - name: Apply Alembic migrations to local Supabase PostgreSQL
         working-directory: backend

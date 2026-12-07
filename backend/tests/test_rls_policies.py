@@ -193,8 +193,10 @@ async def test_live_postgres_rls_policies() -> None:
 
         # 1. Anonymous user cannot read customer_profiles
         await conn.execute(text("SET LOCAL ROLE anon"))
+        await conn.execute(text("SAVEPOINT sp_anon"))
         with pytest.raises(SQLAlchemyError):
             await conn.execute(text("SELECT * FROM customer_profiles"))
+        await conn.execute(text("ROLLBACK TO SAVEPOINT sp_anon"))
         await conn.execute(text("RESET ROLE"))
 
         # 2. Customer A authenticated can read only Customer A, never B
@@ -211,11 +213,13 @@ async def test_live_postgres_rls_policies() -> None:
         assert upd.rowcount == 0
 
         # 4. Customer A cannot elevate role
+        await conn.execute(text("SAVEPOINT sp_role"))
         with pytest.raises(SQLAlchemyError):
             await conn.execute(
                 text("UPDATE user_roles SET role = 'admin' WHERE user_id = :a"),
                 {"a": customer_a},
             )
+        await conn.execute(text("ROLLBACK TO SAVEPOINT sp_role"))
 
         # 5. Customer A cannot see internal.* audit events
         events = (await conn.execute(text("SELECT event_type FROM auth_audit_events"))).scalars().all()
@@ -242,8 +246,10 @@ async def test_live_postgres_rls_policies() -> None:
         assert upd_b_notif.rowcount == 0
 
         # authenticated DB role cannot read claims.fraud_review_flagged or internal_status
+        await conn.execute(text("SAVEPOINT sp_claims_col"))
         with pytest.raises(SQLAlchemyError):
             await conn.execute(text("SELECT fraud_review_flagged FROM claims"))
+        await conn.execute(text("ROLLBACK TO SAVEPOINT sp_claims_col"))
 
     await engine.dispose()
 

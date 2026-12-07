@@ -27,11 +27,18 @@ def upgrade() -> None:
     if op.get_bind().dialect.name != "postgresql":
         return
 
-    # 1. Keep alembic_version strictly inaccessible to client & runtime roles
+    # 1. Keep alembic_version strictly inaccessible to client & runtime roles; allow postgres to SET ROLE autoinsure_app
     op.execute(
         """
         DO $$
         BEGIN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'autoinsure_app') THEN
+                BEGIN
+                    EXECUTE 'GRANT autoinsure_app TO postgres';
+                EXCEPTION WHEN insufficient_privilege THEN
+                    NULL;
+                END;
+            END IF;
             IF to_regclass('public.alembic_version') IS NOT NULL THEN
                 EXECUTE 'REVOKE ALL ON TABLE public.alembic_version FROM PUBLIC';
                 IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN

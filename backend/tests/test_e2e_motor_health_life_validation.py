@@ -6,6 +6,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -72,7 +73,7 @@ async def _make_user(
 
 
 async def test_e2e_motor_health_life_finance_notifications_and_rbac(
-    client: AsyncClient, db_session: AsyncSession
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sa_id, sa_headers = await _make_user(
         client, db_session, role="super_admin", email="e2e-sa@autoinsure.in", full_name="E2E SuperAdmin"
@@ -290,7 +291,10 @@ async def test_e2e_motor_health_life_finance_notifications_and_rbac(
     assert q_types[life_claim.claim_reference] == "life"
 
     # 3. Execute full settlement + webhook confirmation on Motor, Health, and Life
-    secret = get_settings().razorpay_webhook_secret or "sandbox_payout_webhook_secret"
+    if not get_settings().razorpay_webhook_secret:
+        monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "sandbox_payout_webhook_secret")
+        get_settings.cache_clear()
+    secret = get_settings().razorpay_webhook_secret
     for cid, ins_type, dest_type, stl_type, amt in (
         (motor_claim.id, "motor", "policyholder", "reimbursement", 400_000),
         (health_claim.id, "health", "hospital", "cashless_hospital", 2_500_000),
