@@ -19,7 +19,7 @@ jobs:
           node-version: "20"
       - name: Install backend dependencies
         run: |
-          python -m pip install -r backend/requirements.txt
+          python -m pip install -r requirements.txt
           python -m pip install pytest ruff mypy
       - name: Run Ruff & Environment Isolation Tests
         env:
@@ -57,4 +57,4 @@ jobs:
       - name: Verify Production Configuration Guardrails (Requires Manual Approval)
         run: |
           echo "Production environment gate enforced via GitHub Environment 'production' reviewers."
-          test -f docs/release/release_signoff_report.md
+          test -f docs/release/release_execution_report.md

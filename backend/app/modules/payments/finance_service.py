@@ -1337,10 +1337,7 @@ class FinanceSettlementService:
         settings = get_settings()
         secret = settings.razorpay_webhook_secret
         if not secret:
-            if settings.app_env in {"local", "development", "test"} and settings.payment_gateway_mode != "razorpay_live":
-                secret = "sandbox_payout_webhook_secret"  # noqa: S105
-            else:
-                raise HTTPException(status_code=503, detail="Payout webhook secret is not configured.")
+            raise HTTPException(status_code=503, detail="Payout webhook secret is not configured.")
         if not verify_payout_webhook_signature(raw_body, signature, secret):
             raise HTTPException(status_code=401, detail="Invalid payout webhook signature.")
 

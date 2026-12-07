@@ -98,6 +98,8 @@ INTERNAL_OPERATIONAL_TABLES: tuple[str, ...] = (
 
 
 def upgrade() -> None:
+    if op.get_bind().dialect.name != "postgresql":
+        return
     for table in INTERNAL_OPERATIONAL_TABLES:
         stmt = f"""
             DO $$
@@ -120,6 +122,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if op.get_bind().dialect.name != "postgresql":
+        return
     for table in INTERNAL_OPERATIONAL_TABLES:
         op.execute(  # noqa: S608
             f"""

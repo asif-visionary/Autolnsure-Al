@@ -1033,10 +1033,14 @@ async def test_demonstration_sandbox_allowed_in_test_mode_and_blocked_in_live_mo
         sandbox_pol_live.source_type = "demonstration_sandbox"
         await db_session.commit()
 
-        monkeypatch.setenv("PAYMENT_GATEWAY_MODE", "razorpay_live")
-        monkeypatch.setenv("RAZORPAY_LIVE_KEY_ID", "rzp_live_DummyKeyId")
-        monkeypatch.setenv("RAZORPAY_LIVE_KEY_SECRET", "rzp_live_DummySecretValue")
-        get_settings.cache_clear()
+        live_settings = get_settings().model_copy(
+            update={
+                "payment_gateway_mode": "razorpay_live",
+                "razorpay_live_key_id": "rzp_live_DummyKeyId",
+                "razorpay_live_key_secret": "rzp_live_DummySecretValue",
+            }
+        )
+        monkeypatch.setattr("app.modules.payments.service.get_settings", lambda: live_settings)
 
         r_live_obs = await client.get("/api/v1/customer/payments/obligations", headers=headers)
         assert r_live_obs.status_code == 200

@@ -1,7 +1,6 @@
 """Service layer for Health Insurance catalogue, estimator, policies, claims, OCR, tax, and AI."""
 
 import base64
-import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
