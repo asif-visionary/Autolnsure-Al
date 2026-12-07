@@ -1334,3 +1334,19 @@ async def list_super_admin_audit(
     db: AsyncSession = Depends(get_db),
 ) -> list[GlobalAuditItem]:
     return await SuperAdminGovernanceService(db).list_global_audit_history(limit=limit)
+
+
+@router.get("/super-admin/monitoring/metrics")
+async def get_super_admin_monitoring_metrics(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.system_health.read")),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    return await SuperAdminGovernanceService(db).get_monitoring_metrics()
+
+
+@router.post("/super-admin/monitoring/evaluate-alerts")
+async def evaluate_super_admin_monitoring_alerts(
+    staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.security.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    return await SuperAdminGovernanceService(db).evaluate_and_create_alerts(staff)

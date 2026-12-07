@@ -243,6 +243,8 @@ def get_settings() -> Settings:
             raise RuntimeError("sandbox_fixture insurance provider cannot run in production.")
         if "change-in-production" in settings.internal_service_token:
             raise RuntimeError("Production internal_service_token must be explicitly configured.")
+        if not settings.notification_webhook_secret or "dev-only" in settings.notification_webhook_secret:
+            raise RuntimeError("Production notification_webhook_secret must be explicitly configured.")
         if settings.payment_gateway_mode == "razorpay_test":
             raise RuntimeError("razorpay_test payment mode cannot run in production.")
         if settings.payment_gateway_mode == "razorpay_live":

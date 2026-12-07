@@ -223,6 +223,10 @@ async def handle_payout_webhook(
     provider: str = Query(default="razorpayx_sandbox"),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, object]:
+    from app.core.rate_limit import rate_limiter
+
+    client_ip = request.client.host if request.client else "unknown"
+    rate_limiter.check_and_consume(f"webhook-payout:{client_ip}", limit=300, window_seconds=60)
     raw_body = await request.body()
     return await FinanceSettlementService(db).process_payout_webhook(
         raw_body=raw_body,

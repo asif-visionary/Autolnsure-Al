@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.*
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.local_private_documents/
+.local_private_storage/
+tests/

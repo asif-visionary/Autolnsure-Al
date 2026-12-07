@@ -672,3 +672,65 @@ class SuperAdminGovernanceService:
             )
         combined.sort(key=lambda item: item.created_at, reverse=True)
         return combined[:limit]
+
+    async def get_monitoring_metrics(self) -> dict[str, Any]:
+        from app.core.telemetry import telemetry_registry
+
+        settings = get_settings()
+        return {
+            "environment": settings.app_env,
+            "metrics": telemetry_registry.snapshot(),
+        }
+
+    async def evaluate_and_create_alerts(self, actor: StaffPrincipal) -> dict[str, Any]:
+        from app.core.telemetry import telemetry_registry
+
+        candidates = telemetry_registry.evaluate_alert_candidates()
+        created: list[PlatformAlertItem] = []
+        deduplicated: list[PlatformAlertItem] = []
+
+        for cand in candidates:
+            existing = (
+                await self.db.execute(
+                    select(PlatformAlert).where(
+                        PlatformAlert.idempotency_key == cand.idempotency_key
+                    )
+                )
+            ).scalar_one_or_none()
+            if existing is not None:
+                if existing.status in {"RESOLVED", "CLOSED"}:
+                    existing.status = "OPEN"
+                    existing.resolved_at = None
+                existing.message = cand.message
+                existing.severity = cand.severity
+                deduplicated.append(_alert_to_item(existing))
+            else:
+                alert = PlatformAlert(
+                    alert_reference=f"ALT-{uuid4().hex[:8].upper()}",
+                    idempotency_key=cand.idempotency_key,
+                    category=cand.category,
+                    severity=cand.severity,
+                    service_name=cand.service_name,
+                    message=cand.message,
+                    status="OPEN",
+                )
+                self.db.add(alert)
+                await self.db.flush()
+                created.append(_alert_to_item(alert))
+
+        if created or deduplicated:
+            await self._audit(
+                actor,
+                "monitoring.alerts_evaluated",
+                "platform_alert",
+                None,
+                {"created": len(created), "deduplicated": len(deduplicated)},
+            )
+            await self.db.commit()
+
+        return {
+            "evaluated_rules": len(candidates),
+            "created_count": len(created),
+            "deduplicated_count": len(deduplicated),
+            "alerts": created + deduplicated,
+        }

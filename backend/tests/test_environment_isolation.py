@@ -31,6 +31,7 @@ def _set_valid_prod_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DOCUMENT_SIGNING_SECRET", "prod-doc-secret-value")
     monkeypatch.setenv("INSURANCE_PROVIDER_MODE", "unavailable")
     monkeypatch.setenv("INTERNAL_SERVICE_TOKEN", "prod-internal-service-token")
+    monkeypatch.setenv("NOTIFICATION_WEBHOOK_SECRET", "prod-notification-webhook-secret")
     monkeypatch.setenv("PAYMENT_GATEWAY_MODE", "unavailable")
 
 
@@ -102,3 +103,19 @@ def test_staging_and_development_block_live_payments_and_mismatches(
     with pytest.raises(RuntimeError, match="project_ref mismatch"):
         _VALIDATOR_MOD.validate_current_environment()
     get_settings.cache_clear()
+
+
+async def test_health_live_ready_and_deps_endpoints(client) -> None:  # type: ignore[no-untyped-def]
+    live = await client.get("/api/v1/health/live")
+    assert live.status_code == 200
+    assert live.json()["status"] == "ok"
+
+    ready = await client.get("/api/v1/health/ready")
+    assert ready.status_code == 200
+
+    deps = await client.get("/api/v1/health/deps")
+    assert deps.status_code == 200
+    body = deps.json()
+    assert body["dependencies"]["database"] == "connected"
+    assert "supabase_service_role_key" not in deps.text
+    assert "password" not in deps.text.lower()

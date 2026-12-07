@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { reportClientTelemetry } from "@/lib/telemetry";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -19,6 +20,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error("Unhandled UI render error:", error.message, info.componentStack);
+    reportClientTelemetry({
+      event_type: "js_error",
+      route: typeof window !== "undefined" ? window.location.pathname : "/",
+      error_code: "REACT_ERROR_BOUNDARY",
+      message: error.message,
+    });
   }
 
   private handleReload = () => {

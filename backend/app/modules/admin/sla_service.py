@@ -607,13 +607,16 @@ class SLAPerformanceService:
                 if policy.insurance_type not in {"all", ins_type}:
                     continue
                 cid = rec["id"]
-                assert isinstance(cid, UUID)
+                if not isinstance(cid, UUID):
+                    raise TypeError("Expected UUID for claim id")
                 c_ref = str(rec["ref"])
                 c_status = str(rec["status"])
                 submitted_at = rec["submitted_at"]
-                assert isinstance(submitted_at, datetime)
+                if not isinstance(submitted_at, datetime):
+                    raise TypeError("Expected datetime for submitted_at")
                 c_updated = rec["updated_at"]
-                assert isinstance(c_updated, datetime)
+                if not isinstance(c_updated, datetime):
+                    raise TypeError("Expected datetime for updated_at")
 
                 claim_assigns = assignments_by_claim.get(cid, [])
                 current_assign = next((a for a in claim_assigns if a.is_current), claim_assigns[-1] if claim_assigns else None)

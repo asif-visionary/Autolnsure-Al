@@ -30,6 +30,8 @@ frontend/dist/
 
 # Local demo credentials output (never commit)
 default_credentials.txt
+acc_pass.txt
+docs/acc_pass.txt
 .demo_credentials.local.json
 **/.demo_credentials.local.json
 

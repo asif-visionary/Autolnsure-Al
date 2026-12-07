@@ -2,12 +2,13 @@
 
 import asyncio
 import sys
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 from contextlib import asynccontextmanager
-from typing import Any, cast
+from typing import Any, Literal, cast
 from uuid import uuid4
 
 import structlog
@@ -15,6 +16,7 @@ from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.config import get_settings
 from app.core.database import get_engine, verify_database_connectivity
@@ -26,6 +28,8 @@ from app.core.exceptions import (
     validation_exception_handler,
 )
 from app.core.logging import configure_logging, get_logger
+from app.core.rate_limit import rate_limiter
+from app.core.telemetry import telemetry_registry
 from app.modules.admin.router import router as admin_router
 from app.modules.assistant.router import router as assistant_router
 from app.modules.claims.router import router as claims_router
@@ -96,17 +100,52 @@ def create_app() -> FastAPI:
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         request_id = request.headers.get("X-Request-ID") or f"req_{uuid4().hex[:16]}"
+        trace_id = request.headers.get("X-Trace-ID") or f"tr_{uuid4().hex[:16]}"
         request.state.request_id = request_id
+        request.state.trace_id = trace_id
+        started = time.perf_counter()
         structlog.contextvars.clear_contextvars()
-        structlog.contextvars.bind_contextvars(request_id=request_id, path=request.url.path)
+        structlog.contextvars.bind_contextvars(
+            request_id=request_id,
+            trace_id=trace_id,
+            service="autoinsure-api",
+            environment=settings.app_env,
+            path=request.url.path,
+        )
         try:
             response: Response = await call_next(request)
+            duration_ms = round((time.perf_counter() - started) * 1000.0, 2)
+            telemetry_registry.record_http_request(
+                path=request.url.path,
+                status_code=response.status_code,
+                duration_ms=duration_ms,
+            )
+            if response.status_code >= 500:
+                get_logger(__name__).error(
+                    "http_request_failed",
+                    method=request.method,
+                    status_code=response.status_code,
+                    duration_ms=duration_ms,
+                )
+            elif response.status_code in {401, 403, 429}:
+                get_logger(__name__).warning(
+                    "http_security_response",
+                    method=request.method,
+                    status_code=response.status_code,
+                    duration_ms=duration_ms,
+                )
         finally:
             structlog.contextvars.clear_contextvars()
         response.headers["X-Request-ID"] = request_id
+        response.headers["X-Trace-ID"] = trace_id
         if request.url.path.startswith("/api/v1/"):
             response.headers["Cache-Control"] = "no-store, private"
             response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["X-Frame-Options"] = "DENY"
+            response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+            response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(self)"
+            if settings.app_env == "production":
+                response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
@@ -137,10 +176,66 @@ def create_app() -> FastAPI:
             payload = await verify_database_connectivity()
             return JSONResponse(status_code=status.HTTP_200_OK, content=payload)
         except Exception:
+            telemetry_registry.record_dependency_failure("database")
             return JSONResponse(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 content={"status": "unhealthy", "database": "unavailable"},
             )
+
+    @app.get("/api/v1/health/deps", tags=["Health"])
+    async def health_dependencies() -> Response:
+        """Safe dependency health check without exposing secrets or connection strings."""
+        db_ok = False
+        try:
+            await verify_database_connectivity()
+            db_ok = True
+        except Exception:
+            telemetry_registry.record_dependency_failure("database")
+            db_ok = False
+
+        body = {
+            "status": "healthy" if db_ok else "degraded",
+            "environment": settings.app_env,
+            "dependencies": {
+                "database": "connected" if db_ok else "unavailable",
+                "auth": "configured" if settings.supabase_url != "https://example.supabase.co" else "not_configured",
+                "storage": settings.document_storage_backend,
+                "payment_gateway": settings.payment_gateway_mode,
+                "ai_provider": settings.insuremate_provider,
+                "email_provider": settings.email_provider_mode,
+            },
+        }
+        return JSONResponse(
+            status_code=status.HTTP_200_OK if db_ok else status.HTTP_503_SERVICE_UNAVAILABLE,
+            content=body,
+        )
+
+    class ClientTelemetryEventRequest(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+
+        event_type: Literal["js_error", "api_failure", "route_load_error", "navigation_timing"]
+        route: str = Field(min_length=1, max_length=160)
+        error_code: str | None = Field(default=None, max_length=64)
+        duration_ms: float | None = Field(default=None, ge=0, le=300_000)
+        message: str = Field(default="", max_length=240)
+
+    @app.post("/api/v1/telemetry/client-events", status_code=status.HTTP_202_ACCEPTED, tags=["Telemetry"])
+    async def ingest_client_telemetry_event(
+        request: Request,
+        payload: ClientTelemetryEventRequest,
+    ) -> dict[str, str]:
+        client_ip = request.client.host if request.client else "unknown"
+        rate_limiter.check_and_consume(f"client-telemetry:{client_ip}", limit=60, window_seconds=60)
+        if payload.event_type in {"js_error", "route_load_error", "api_failure"}:
+            telemetry_registry.record_frontend_error()
+            get_logger(__name__).warning(
+                "frontend_telemetry_event",
+                event_type=payload.event_type,
+                route=payload.route.split("?")[0],
+                error_code=payload.error_code,
+                duration_ms=payload.duration_ms,
+            )
+        return {"status": "accepted"}
 
     app.include_router(identity_router, prefix="/api/v1")
     app.include_router(customers_router, prefix="/api/v1")

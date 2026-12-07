@@ -16,6 +16,11 @@ SENSITIVE_KEYS = {
     "refresh_token",
     "authorization",
     "secret",
+    "webhook_secret",
+    "api_key",
+    "private_key",
+    "credential",
+    "signed_url",
     "otp",
     "code",
     "phone",
@@ -23,8 +28,23 @@ SENSITIVE_KEYS = {
     "email",
     "date_of_birth",
     "policy_number",
+    "aadhaar",
+    "pan",
+    "account_number",
+    "ifsc",
     "service_role_key",
 }
+
+
+def _scrub_value(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            k: ("[REDACTED]" if any(s in str(k).lower() for s in SENSITIVE_KEYS) else _scrub_value(v))
+            for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [_scrub_value(item) for item in value]
+    return value
 
 
 def scrub_sensitive_fields(
@@ -34,6 +54,8 @@ def scrub_sensitive_fields(
         lowered = key.lower()
         if any(s in lowered for s in SENSITIVE_KEYS):
             event_dict[key] = "[REDACTED]"
+        else:
+            event_dict[key] = _scrub_value(event_dict[key])
     return event_dict
 
 

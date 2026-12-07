@@ -8,6 +8,7 @@ from fastapi import Depends, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.exceptions import AppError
 from app.core.security import STAFF_ROLES, CurrentPrincipal, get_current_principal
@@ -278,6 +279,17 @@ async def get_current_staff_principal(
         raise AppError(
             code="MFA_REQUIRED",
             message="Multi-factor authentication verification (AAL2) is required.",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+    if (
+        principal.role in PRIVILEGED_MFA_ROLES
+        and get_settings().app_env in {"staging", "production"}
+        and principal.aal != "aal2"
+    ):
+        raise AppError(
+            code="MFA_REQUIRED",
+            message="Multi-factor authentication (AAL2) is mandatory for your role.",
             status_code=status.HTTP_403_FORBIDDEN,
         )
 
