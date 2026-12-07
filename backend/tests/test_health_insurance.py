@@ -170,7 +170,7 @@ async def test_health_policy_claims_ocr_duplicate_isolation_and_admin(
 
     import base64
 
-    b64_bill = base64.b64encode(b"%PDF-1.4 sample hospital bill").decode("ascii")
+    b64_bill = base64.b64encode(b"%PDF-1.4\nsample hospital bill\n%%EOF").decode("ascii")
     r_doc1 = await client.post(
         f"/api/v1/health/claims/{claim_id}/documents",
         json={

@@ -228,7 +228,7 @@ async def test_life_application_nominee_isolation_claims_assistant_and_admin_rba
     claim = r_claim.json()
     assert claim["claim_status"] == "submitted"
 
-    b64_doc = base64.b64encode(b"%PDF-1.4\nDeath Certificate Sample\n").decode("ascii")
+    b64_doc = base64.b64encode(b"%PDF-1.4\nDeath Certificate Sample\n%%EOF").decode("ascii")
     r_doc1 = await client.post(
         f"/api/v1/life/claims/{claim['id']}/documents",
         headers=cust1_headers,

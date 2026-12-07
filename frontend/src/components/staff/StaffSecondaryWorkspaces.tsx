@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FinanceSettlementWorkspace } from "@/components/staff/FinanceSettlementWorkspace";
 import { FraudInvestigationWorkspace } from "@/components/staff/FraudInvestigationWorkspace";
 import { apiRequest, ApiClientError } from "@/lib/api";
 import { formatPaiseINR } from "@/lib/formatters";
@@ -713,6 +714,7 @@ export function StaffFinanceSection({ canApproveRefunds }: { canApproveRefunds: 
 
   return (
     <div className="space-y-6">
+      <FinanceSettlementWorkspace />
       {msg && <Alert><CheckCircle2 className="h-4 w-4" /><AlertDescription>{msg}</AlertDescription></Alert>}
       {err && <Alert variant="destructive"><AlertTriangle className="h-4 w-4" /><AlertDescription>{err}</AlertDescription></Alert>}
 

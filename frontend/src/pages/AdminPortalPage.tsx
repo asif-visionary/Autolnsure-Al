@@ -2,8 +2,12 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Lock } from "lucide-react";
+import { AdminExceptionsWorkspace } from "@/components/admin/AdminExceptionsWorkspace";
 import { AdminLayout } from "@/components/admin/AdminLayout";
+import { AdminNotificationDeliveryWorkspace } from "@/components/admin/AdminNotificationDeliveryWorkspace";
+import { AdminPerformanceWorkspace } from "@/components/admin/AdminPerformanceWorkspace";
 import { AdminReportsWorkspace } from "@/components/admin/AdminReportsWorkspace";
+import { AdminWorkforceWorkspace } from "@/components/admin/AdminWorkforceWorkspace";
 import {
   AdminAIOperationsWorkspace,
   AdminAssignmentsWorkspace,
@@ -31,6 +35,7 @@ const TITLES: Record<string, string> = {
   overview: "Admin Overview",
   customers: "Customer Management",
   staff: "Staff Management",
+  workload: "Workload & Capacity Management",
   roles: "Roles and Permissions",
   departments: "Departments & Designations",
   products: "Insurance Products",
@@ -38,7 +43,9 @@ const TITLES: Record<string, string> = {
   applications: "Application Oversight",
   claims: "Claims Overview",
   assignments: "Claim Assignment Management",
+  exceptions: "Operational Exceptions & Escalation",
   ai: "AI & Agent Operations",
+  performance: "SLA Monitoring & Performance",
   documents: "Document Management",
   finance: "Payments & Transactions",
   analytics: "Reports and Analytics",
@@ -88,6 +95,9 @@ export function AdminPortalPage({ defaultSection = "overview" }: { defaultSectio
       case "customers":
         return <AdminCustomersWorkspace globalSearch={globalSearch} />;
       case "staff":
+        return <AdminWorkforceWorkspace globalSearch={globalSearch} defaultTab="directory" />;
+      case "workload":
+        return <AdminWorkforceWorkspace globalSearch={globalSearch} defaultTab="workload" />;
       case "audit":
         return <StaffAdminSection />;
       case "roles":
@@ -103,6 +113,8 @@ export function AdminPortalPage({ defaultSection = "overview" }: { defaultSectio
         return <StaffClaimsSection globalSearch={globalSearch} canDecide={false} />;
       case "assignments":
         return <AdminAssignmentsWorkspace />;
+      case "exceptions":
+        return <AdminExceptionsWorkspace globalSearch={globalSearch} />;
       case "ai":
         return <AdminAIOperationsWorkspace />;
       case "documents":
@@ -111,8 +123,15 @@ export function AdminPortalPage({ defaultSection = "overview" }: { defaultSectio
         return <StaffFinanceSection canApproveRefunds={true} />;
       case "analytics":
         return <AdminReportsWorkspace globalSearch={globalSearch} />;
+      case "performance":
+        return <AdminPerformanceWorkspace globalSearch={globalSearch} />;
       case "notifications":
-        return <StaffNotificationsSection />;
+        return (
+          <div className="space-y-6">
+            <AdminNotificationDeliveryWorkspace />
+            <StaffNotificationsSection />
+          </div>
+        );
       case "settings":
         return <AdminSettingsWorkspace />;
       case "overview":

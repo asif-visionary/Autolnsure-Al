@@ -15,6 +15,7 @@ import {
   InReviewClaimsPage,
   NewClaimsPage,
   PendingInformationPage,
+  StaffAssignedExceptionsPanel,
   StaffClaimDetailPage,
 } from "@/components/staff/StaffClaimWorkflowPages";
 import { StaffCopilotSection } from "@/components/staff/StaffCopilotSection";
@@ -170,7 +171,12 @@ export function StaffPortalPage({ defaultSection = "overview" }: { defaultSectio
 
     switch (activeSection) {
       case "tasks":
-        return <StaffTasksSection globalSearch={globalSearch} />;
+        return (
+          <>
+            <StaffTasksSection globalSearch={globalSearch} />
+            {permissions.has("exceptions.read") && <StaffAssignedExceptionsPanel />}
+          </>
+        );
       case "claims":
         return (
           <StaffClaimsSection

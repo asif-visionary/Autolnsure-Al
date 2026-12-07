@@ -8,6 +8,24 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.modules.admin.exceptions_schemas import (
+    EligibleAssigneeItem,
+    ExceptionAssignRequest,
+    ExceptionAuditEventItem,
+    ExceptionCreateRequest,
+    ExceptionDetectionRunResponse,
+    ExceptionEscalateRequest,
+    ExceptionReopenRequest,
+    ExceptionResolveRequest,
+    ExceptionRuleCreateRequest,
+    ExceptionRuleItem,
+    ExceptionRuleUpdateRequest,
+    ExceptionStatusUpdateRequest,
+    OperationalExceptionDetailResponse,
+    OperationalExceptionListResponse,
+    OperationalExceptionsOverviewResponse,
+)
+from app.modules.admin.exceptions_service import OperationalExceptionsService
 from app.modules.admin.reporting_schemas import (
     AdminClaimsReportListResponse,
     AdminDecisionsReportResponse,
@@ -47,6 +65,59 @@ from app.modules.admin.schemas import (
     SuperAdminRevokeRequest,
 )
 from app.modules.admin.service import AdminPortalService
+from app.modules.admin.sla_schemas import (
+    BottleneckDetectionRequest,
+    DepartmentPerformanceItem,
+    OperationalBottleneckItem,
+    PerformanceOverviewResponse,
+    ProcessingTimesResponse,
+    SLAClockActionRequest,
+    SLAEvaluationRunResponse,
+    SLAMeasurementDetailResponse,
+    SLAPolicyCreateRequest,
+    SLAPolicyItem,
+    SLAPolicyUpdateRequest,
+    SLASummaryResponse,
+    StaffWorkloadAnalyticsItem,
+    StagePerformanceItem,
+)
+from app.modules.admin.sla_service import SLAPerformanceService
+from app.modules.admin.super_admin_schemas import (
+    AdminDirectoryItem,
+    AdminStatusUpdateRequest,
+    BackgroundJobHealthItem,
+    BackupOversightResponse,
+    GlobalAuditItem,
+    IntegrationStatusItem,
+    MaintenanceWindowCreateRequest,
+    MaintenanceWindowItem,
+    MaintenanceWindowUpdateRequest,
+    PlatformAlertItem,
+    PlatformAlertUpdateRequest,
+    PlatformOverviewResponse,
+    SecurityIncidentCreateRequest,
+    SecurityIncidentItem,
+    SecurityIncidentUpdateRequest,
+    SecurityOverviewResponse,
+)
+from app.modules.admin.super_admin_service import SuperAdminGovernanceService
+from app.modules.admin.workforce_schemas import (
+    AdminDepartmentDetailResponse,
+    AdminDepartmentMemberRequest,
+    AdminDepartmentUpdateRequest,
+    AdminStaffAuditEventItem,
+    AdminStaffAvailabilityUpdateRequest,
+    AdminStaffCapacityUpdateRequest,
+    AdminStaffDetailResponse,
+    AdminStaffDirectoryResponse,
+    AdminStaffProfileUpdateRequest,
+    AdminStaffRoleUpdateRequest,
+    AdminWorkloadOverviewResponse,
+    DepartmentWorkloadItem,
+    PermissionCatalogItem,
+    UnassignedWorkItem,
+)
+from app.modules.admin.workforce_service import AdminWorkforceService
 from app.modules.staff.assignment_service import StaffAssignmentService
 from app.modules.staff.rbac import StaffPrincipal, require_staff_permissions
 
@@ -353,6 +424,165 @@ async def get_admin_staff_workload(
 
 
 # ---------------------------------------------------------------------------
+# ADMIN STAFF, DEPARTMENT, ROLE & WORKLOAD MANAGEMENT
+# ---------------------------------------------------------------------------
+
+
+@router.get("/admin/staff", response_model=AdminStaffDirectoryResponse)
+async def list_admin_staff_directory(
+    search: str | None = Query(default=None),
+    role: str | None = Query(default=None),
+    department_id: UUID | None = Query(default=None),
+    account_status: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=200),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminStaffDirectoryResponse:
+    return await AdminWorkforceService(db).list_staff_directory(
+        search=search,
+        role=role,
+        department_id=department_id,
+        account_status=account_status,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get("/admin/staff/{staff_id}", response_model=AdminStaffDetailResponse)
+async def get_admin_staff_detail(
+    staff_id: UUID,
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminStaffDetailResponse:
+    return await AdminWorkforceService(db).get_staff_detail(staff_id)
+
+
+@router.patch("/admin/staff/{staff_id}", response_model=AdminStaffDetailResponse)
+async def update_admin_staff_profile(
+    staff_id: UUID,
+    payload: AdminStaffProfileUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminStaffDetailResponse:
+    return await AdminWorkforceService(db).update_staff_profile(staff, staff_id, payload)
+
+
+@router.patch("/admin/staff/{staff_id}/role", response_model=AdminStaffDetailResponse)
+async def update_admin_staff_role(
+    staff_id: UUID,
+    payload: AdminStaffRoleUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("admin.roles.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminStaffDetailResponse:
+    return await AdminWorkforceService(db).update_staff_role(staff, staff_id, payload)
+
+
+@router.patch("/admin/staff/{staff_id}/availability", response_model=AdminStaffDetailResponse)
+async def update_admin_staff_availability(
+    staff_id: UUID,
+    payload: AdminStaffAvailabilityUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminStaffDetailResponse:
+    return await AdminWorkforceService(db).update_staff_availability(staff, staff_id, payload)
+
+
+@router.patch("/admin/staff/{staff_id}/capacity", response_model=AdminStaffDetailResponse)
+async def update_admin_staff_capacity(
+    staff_id: UUID,
+    payload: AdminStaffCapacityUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("admin.staff.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminStaffDetailResponse:
+    return await AdminWorkforceService(db).update_staff_capacity(staff, staff_id, payload)
+
+
+@router.get("/admin/staff/{staff_id}/history", response_model=list[AdminStaffAuditEventItem])
+async def get_admin_staff_history(
+    staff_id: UUID,
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.audit.read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[AdminStaffAuditEventItem]:
+    detail = await AdminWorkforceService(db).get_staff_detail(staff_id)
+    return detail.history
+
+
+@router.get("/admin/departments/{department_id}", response_model=AdminDepartmentDetailResponse)
+async def get_admin_department_detail(
+    department_id: UUID,
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.departments.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminDepartmentDetailResponse:
+    return await AdminWorkforceService(db).get_department_detail(department_id)
+
+
+@router.patch("/admin/departments/{department_id}", response_model=AdminDepartmentDetailResponse)
+async def update_admin_department(
+    department_id: UUID,
+    payload: AdminDepartmentUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("admin.departments.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminDepartmentDetailResponse:
+    return await AdminWorkforceService(db).update_department(staff, department_id, payload)
+
+
+@router.post("/admin/departments/{department_id}/members", response_model=AdminDepartmentDetailResponse)
+async def add_admin_department_member(
+    department_id: UUID,
+    payload: AdminDepartmentMemberRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("admin.departments.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminDepartmentDetailResponse:
+    return await AdminWorkforceService(db).add_department_member(staff, department_id, payload)
+
+
+@router.delete(
+    "/admin/departments/{department_id}/members/{staff_id}",
+    response_model=AdminDepartmentDetailResponse,
+)
+async def remove_admin_department_member(
+    department_id: UUID,
+    staff_id: UUID,
+    staff: StaffPrincipal = Depends(require_staff_permissions("admin.departments.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminDepartmentDetailResponse:
+    return await AdminWorkforceService(db).remove_department_member(staff, department_id, staff_id)
+
+
+@router.get("/admin/permissions", response_model=list[PermissionCatalogItem])
+async def list_admin_permissions(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("admin.roles.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> list[PermissionCatalogItem]:
+    return await AdminWorkforceService(db).list_permissions_catalog()
+
+
+@router.get("/admin/workload/overview", response_model=AdminWorkloadOverviewResponse)
+async def get_admin_workload_overview(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("tasks.assign.team")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminWorkloadOverviewResponse:
+    return await AdminWorkforceService(db).get_workload_overview()
+
+
+@router.get("/admin/workload/departments", response_model=list[DepartmentWorkloadItem])
+async def list_admin_department_workloads(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("tasks.assign.team")),
+    db: AsyncSession = Depends(get_db),
+) -> list[DepartmentWorkloadItem]:
+    return await AdminWorkforceService(db).list_department_workloads()
+
+
+@router.get("/admin/workload/unassigned", response_model=list[UnassignedWorkItem])
+async def list_admin_unassigned_work(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("tasks.assign.team")),
+    db: AsyncSession = Depends(get_db),
+) -> list[UnassignedWorkItem]:
+    return await AdminWorkforceService(db).list_unassigned_work()
+
+
+# ---------------------------------------------------------------------------
 # ADMIN OPERATIONS MONITORING & CLAIM REPORTING (/api/v1/admin/reports/*)
 # ---------------------------------------------------------------------------
 
@@ -506,3 +736,601 @@ async def export_admin_claims_csv(
             "Cache-Control": "no-store",
         },
     )
+
+
+# ---------------------------------------------------------------------------
+# ADMIN OPERATIONAL EXCEPTIONS MANAGEMENT & ESCALATION (/api/v1/admin/exceptions*)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/admin/exceptions/overview", response_model=OperationalExceptionsOverviewResponse)
+async def get_admin_exceptions_overview(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.read", "reports.read")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionsOverviewResponse:
+    return await OperationalExceptionsService(db).get_overview()
+
+
+@router.post("/admin/exceptions/detect", response_model=ExceptionDetectionRunResponse)
+async def run_admin_exception_detection(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.read", "tasks.assign.team")),
+    db: AsyncSession = Depends(get_db),
+) -> ExceptionDetectionRunResponse:
+    return await OperationalExceptionsService(db).run_detection()
+
+
+@router.get("/admin/exceptions/eligible-assignees", response_model=list[EligibleAssigneeItem])
+async def list_eligible_exception_assignees(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.assign")),
+    db: AsyncSession = Depends(get_db),
+) -> list[EligibleAssigneeItem]:
+    return await OperationalExceptionsService(db).list_eligible_assignees()
+
+
+@router.get("/admin/exceptions/rules", response_model=list[ExceptionRuleItem])
+async def list_admin_exception_rules(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.rules.read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[ExceptionRuleItem]:
+    return await OperationalExceptionsService(db).list_rules()
+
+
+@router.post(
+    "/admin/exceptions/rules",
+    response_model=ExceptionRuleItem,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_admin_exception_rule(
+    payload: ExceptionRuleCreateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.rules.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> ExceptionRuleItem:
+    return await OperationalExceptionsService(db).create_rule(staff, payload)
+
+
+@router.patch("/admin/exceptions/rules/{rule_id}", response_model=ExceptionRuleItem)
+async def update_admin_exception_rule(
+    rule_id: UUID,
+    payload: ExceptionRuleUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.rules.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> ExceptionRuleItem:
+    return await OperationalExceptionsService(db).update_rule(staff, rule_id, payload)
+
+
+@router.get("/admin/exceptions", response_model=OperationalExceptionListResponse)
+async def list_admin_exceptions(
+    search: str | None = Query(default=None),
+    exception_category: str | None = Query(default=None),
+    severity: str | None = Query(default=None),
+    exception_status: str | None = Query(default=None),
+    insurance_type: str | None = Query(default=None),
+    assigned_staff_id: UUID | None = Query(default=None),
+    unassigned_only: bool = Query(default=False),
+    overdue_only: bool = Query(default=False),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=200),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.read", "tasks.assign.team")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionListResponse:
+    return await OperationalExceptionsService(db).list_exceptions(
+        search=search,
+        exception_category=exception_category,
+        severity=severity,
+        exception_status=exception_status,
+        insurance_type=insurance_type,
+        assigned_staff_id=assigned_staff_id,
+        unassigned_only=unassigned_only,
+        overdue_only=overdue_only,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.post(
+    "/admin/exceptions",
+    response_model=OperationalExceptionDetailResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_admin_exception(
+    payload: ExceptionCreateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.create")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    return await OperationalExceptionsService(db).create_manual_exception(staff, payload)
+
+
+@router.get("/admin/exceptions/{exception_id}", response_model=OperationalExceptionDetailResponse)
+async def get_admin_exception_detail(
+    exception_id: UUID,
+    _staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.read", "tasks.assign.team")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    return await OperationalExceptionsService(db).get_exception_detail(exception_id)
+
+
+@router.get("/admin/exceptions/{exception_id}/history", response_model=list[ExceptionAuditEventItem])
+async def get_admin_exception_history(
+    exception_id: UUID,
+    _staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.history.read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[ExceptionAuditEventItem]:
+    detail = await OperationalExceptionsService(db).get_exception_detail(exception_id)
+    return detail.events
+
+
+@router.post("/admin/exceptions/{exception_id}/assign", response_model=OperationalExceptionDetailResponse)
+async def assign_admin_exception(
+    exception_id: UUID,
+    payload: ExceptionAssignRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.assign")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    return await OperationalExceptionsService(db).assign_exception(staff, exception_id, payload)
+
+
+@router.post("/admin/exceptions/{exception_id}/reassign", response_model=OperationalExceptionDetailResponse)
+async def reassign_admin_exception(
+    exception_id: UUID,
+    payload: ExceptionAssignRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.reassign")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    return await OperationalExceptionsService(db).reassign_exception(staff, exception_id, payload)
+
+
+@router.post("/admin/exceptions/{exception_id}/escalate", response_model=OperationalExceptionDetailResponse)
+async def escalate_admin_exception(
+    exception_id: UUID,
+    payload: ExceptionEscalateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.escalate")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    return await OperationalExceptionsService(db).escalate_exception(staff, exception_id, payload)
+
+
+@router.patch("/admin/exceptions/{exception_id}/status", response_model=OperationalExceptionDetailResponse)
+async def update_admin_exception_status(
+    exception_id: UUID,
+    payload: ExceptionStatusUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.read", "tasks.assign.team")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    return await OperationalExceptionsService(db).update_status(staff, exception_id, payload)
+
+
+@router.post("/admin/exceptions/{exception_id}/resolve", response_model=OperationalExceptionDetailResponse)
+async def resolve_admin_exception(
+    exception_id: UUID,
+    payload: ExceptionResolveRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.resolve")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    return await OperationalExceptionsService(db).resolve_exception(staff, exception_id, payload)
+
+
+@router.post("/admin/exceptions/{exception_id}/close", response_model=OperationalExceptionDetailResponse)
+async def close_admin_exception(
+    exception_id: UUID,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.close")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    return await OperationalExceptionsService(db).close_exception(staff, exception_id)
+
+
+@router.post("/admin/exceptions/{exception_id}/reopen", response_model=OperationalExceptionDetailResponse)
+async def reopen_admin_exception(
+    exception_id: UUID,
+    payload: ExceptionReopenRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.reopen")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    return await OperationalExceptionsService(db).reopen_exception(staff, exception_id, payload)
+
+
+# ---------------------------------------------------------------------------
+# STAFF PORTAL ASSIGNED EXCEPTIONS (/api/v1/staff/exceptions*)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/staff/exceptions/my", response_model=OperationalExceptionListResponse)
+async def list_my_staff_exceptions(
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.read")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionListResponse:
+    return await OperationalExceptionsService(db).list_exceptions(
+        assigned_staff_id=staff.user_id,
+        page=1,
+        page_size=100,
+    )
+
+
+@router.post("/staff/exceptions/{exception_id}/acknowledge", response_model=OperationalExceptionDetailResponse)
+async def acknowledge_my_staff_exception(
+    exception_id: UUID,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.read")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    svc = OperationalExceptionsService(db)
+    detail = await svc.get_exception_detail(exception_id)
+    if detail.exception.assigned_staff_id != staff.user_id and not staff.has_permission("tasks.assign.team"):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=403, detail="Not assigned to this exception.")
+    return await svc.update_status(
+        staff,
+        exception_id,
+        ExceptionStatusUpdateRequest(new_status="ACKNOWLEDGED", reason="Acknowledged by assigned staff."),
+    )
+
+
+@router.post("/staff/exceptions/{exception_id}/escalate", response_model=OperationalExceptionDetailResponse)
+async def escalate_my_staff_exception(
+    exception_id: UUID,
+    payload: ExceptionEscalateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.escalate")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    svc = OperationalExceptionsService(db)
+    detail = await svc.get_exception_detail(exception_id)
+    if detail.exception.assigned_staff_id != staff.user_id and not staff.has_permission("tasks.assign.team"):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=403, detail="Not assigned to this exception.")
+    return await svc.escalate_exception(staff, exception_id, payload)
+
+
+@router.post("/staff/exceptions/{exception_id}/resolve", response_model=OperationalExceptionDetailResponse)
+async def resolve_my_staff_exception(
+    exception_id: UUID,
+    payload: ExceptionResolveRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("exceptions.resolve")),
+    db: AsyncSession = Depends(get_db),
+) -> OperationalExceptionDetailResponse:
+    svc = OperationalExceptionsService(db)
+    detail = await svc.get_exception_detail(exception_id)
+    if detail.exception.assigned_staff_id != staff.user_id and not staff.has_permission("tasks.assign.team"):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=403, detail="Not assigned to this exception.")
+    return await svc.resolve_exception(staff, exception_id, payload)
+
+
+# ---------------------------------------------------------------------------
+# SLA Monitoring & Operational Performance Analytics Routes
+# ---------------------------------------------------------------------------
+
+
+@router.get("/admin/performance/overview", response_model=PerformanceOverviewResponse)
+async def get_performance_overview(
+    insurance_type: str = Query(default="all", pattern="^(all|motor|health|life)$"),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("performance.read")),
+    db: AsyncSession = Depends(get_db),
+) -> PerformanceOverviewResponse:
+    return await SLAPerformanceService(db).get_performance_overview(insurance_type=insurance_type)
+
+
+@router.get("/admin/performance/sla-summary", response_model=SLASummaryResponse)
+async def get_sla_summary(
+    insurance_type: str = Query(default="all", pattern="^(all|motor|health|life)$"),
+    clock_status: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("sla.read")),
+    db: AsyncSession = Depends(get_db),
+) -> SLASummaryResponse:
+    return await SLAPerformanceService(db).get_sla_summary(
+        insurance_type=insurance_type, clock_status=clock_status, limit=limit
+    )
+
+
+@router.get("/admin/performance/processing-times", response_model=ProcessingTimesResponse)
+async def get_processing_times(
+    insurance_type: str = Query(default="all", pattern="^(all|motor|health|life)$"),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("performance.read")),
+    db: AsyncSession = Depends(get_db),
+) -> ProcessingTimesResponse:
+    return await SLAPerformanceService(db).get_processing_times(insurance_type=insurance_type)
+
+
+@router.get("/admin/performance/stages", response_model=list[StagePerformanceItem])
+async def get_stage_performance(
+    insurance_type: str = Query(default="all", pattern="^(all|motor|health|life)$"),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("performance.read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[StagePerformanceItem]:
+    return await SLAPerformanceService(db).get_stage_metrics(insurance_type=insurance_type)
+
+
+@router.get("/admin/performance/departments", response_model=list[DepartmentPerformanceItem])
+async def get_department_performance(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("performance.read_departments")),
+    db: AsyncSession = Depends(get_db),
+) -> list[DepartmentPerformanceItem]:
+    return await SLAPerformanceService(db).get_department_performance()
+
+
+@router.get("/admin/performance/staff-workload", response_model=list[StaffWorkloadAnalyticsItem])
+async def get_staff_workload_analytics(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("performance.read_staff")),
+    db: AsyncSession = Depends(get_db),
+) -> list[StaffWorkloadAnalyticsItem]:
+    return await SLAPerformanceService(db).get_staff_workload_analytics()
+
+
+@router.get("/admin/performance/bottlenecks", response_model=list[OperationalBottleneckItem])
+async def list_operational_bottlenecks(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("bottlenecks.read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[OperationalBottleneckItem]:
+    return await SLAPerformanceService(db).detect_and_list_bottlenecks(run_detection=False)
+
+
+@router.post("/admin/performance/bottlenecks/detect", response_model=list[OperationalBottleneckItem])
+async def detect_operational_bottlenecks(
+    payload: BottleneckDetectionRequest | None = None,
+    _staff: StaffPrincipal = Depends(require_staff_permissions("bottlenecks.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> list[OperationalBottleneckItem]:
+    return await SLAPerformanceService(db).detect_and_list_bottlenecks(
+        run_detection=True, config=payload
+    )
+
+
+@router.post("/admin/performance/evaluate", response_model=SLAEvaluationRunResponse)
+async def evaluate_sla_clocks(
+    raise_exceptions: bool = Query(default=True),
+    staff: StaffPrincipal = Depends(require_staff_permissions("sla.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> SLAEvaluationRunResponse:
+    return await SLAPerformanceService(db).evaluate_sla_clocks(
+        staff, raise_exceptions=raise_exceptions
+    )
+
+
+@router.get("/admin/performance/sla/{measurement_id}", response_model=SLAMeasurementDetailResponse)
+async def get_sla_measurement_detail(
+    measurement_id: UUID,
+    _staff: StaffPrincipal = Depends(require_staff_permissions("sla.read")),
+    db: AsyncSession = Depends(get_db),
+) -> SLAMeasurementDetailResponse:
+    return await SLAPerformanceService(db).get_measurement_detail(measurement_id)
+
+
+@router.post(
+    "/admin/performance/sla/{measurement_id}/pause",
+    response_model=SLAMeasurementDetailResponse,
+)
+async def pause_sla_measurement(
+    measurement_id: UUID,
+    payload: SLAClockActionRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("sla.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> SLAMeasurementDetailResponse:
+    return await SLAPerformanceService(db).pause_measurement(staff, measurement_id, payload)
+
+
+@router.post(
+    "/admin/performance/sla/{measurement_id}/resume",
+    response_model=SLAMeasurementDetailResponse,
+)
+async def resume_sla_measurement(
+    measurement_id: UUID,
+    payload: SLAClockActionRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("sla.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> SLAMeasurementDetailResponse:
+    return await SLAPerformanceService(db).resume_measurement(staff, measurement_id, payload)
+
+
+@router.post(
+    "/admin/performance/sla/{measurement_id}/stop",
+    response_model=SLAMeasurementDetailResponse,
+)
+async def stop_sla_measurement(
+    measurement_id: UUID,
+    payload: SLAClockActionRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("sla.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> SLAMeasurementDetailResponse:
+    return await SLAPerformanceService(db).stop_measurement(staff, measurement_id, payload)
+
+
+@router.post(
+    "/admin/performance/sla/{measurement_id}/reopen",
+    response_model=SLAMeasurementDetailResponse,
+)
+async def reopen_sla_measurement(
+    measurement_id: UUID,
+    payload: SLAClockActionRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("sla.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> SLAMeasurementDetailResponse:
+    return await SLAPerformanceService(db).reopen_measurement(staff, measurement_id, payload)
+
+
+@router.get("/admin/sla-policies", response_model=list[SLAPolicyItem])
+async def list_sla_policies(
+    active_only: bool = Query(default=False),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("sla.read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[SLAPolicyItem]:
+    return await SLAPerformanceService(db).list_policies(active_only=active_only)
+
+
+@router.post(
+    "/admin/sla-policies",
+    response_model=SLAPolicyItem,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_sla_policy(
+    payload: SLAPolicyCreateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("sla.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> SLAPolicyItem:
+    return await SLAPerformanceService(db).create_policy(staff, payload)
+
+
+@router.patch("/admin/sla-policies/{policy_id}", response_model=SLAPolicyItem)
+async def update_sla_policy(
+    policy_id: UUID,
+    payload: SLAPolicyUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("sla.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> SLAPolicyItem:
+    return await SLAPerformanceService(db).update_policy(staff, policy_id, payload)
+
+
+# ---------------------------------------------------------------------------
+# Super Admin Platform Management, Security, Health, Maintenance & Governance
+# ---------------------------------------------------------------------------
+
+
+@router.get("/super-admin/platform/overview", response_model=PlatformOverviewResponse)
+async def get_super_admin_platform_overview(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.system_health.read")),
+    db: AsyncSession = Depends(get_db),
+) -> PlatformOverviewResponse:
+    return await SuperAdminGovernanceService(db).get_platform_overview()
+
+
+@router.get("/super-admin/integrations", response_model=list[IntegrationStatusItem])
+async def get_super_admin_integrations(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.integrations.read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[IntegrationStatusItem]:
+    return await SuperAdminGovernanceService(db).get_integrations_health()
+
+
+@router.get("/super-admin/system/jobs", response_model=list[BackgroundJobHealthItem])
+async def get_super_admin_system_jobs(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.system_health.read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[BackgroundJobHealthItem]:
+    return await SuperAdminGovernanceService(db).get_background_jobs_health()
+
+
+@router.get("/super-admin/administrators", response_model=list[AdminDirectoryItem])
+async def list_super_admin_administrators(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.admins.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> list[AdminDirectoryItem]:
+    return await SuperAdminGovernanceService(db).list_administrators()
+
+
+@router.patch(
+    "/super-admin/administrators/{admin_id}/status",
+    response_model=AdminDirectoryItem,
+)
+async def update_super_admin_administrator_status(
+    admin_id: UUID,
+    payload: AdminStatusUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.admins.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> AdminDirectoryItem:
+    return await SuperAdminGovernanceService(db).update_administrator_status(
+        staff, admin_id, payload
+    )
+
+
+@router.get("/super-admin/security/overview", response_model=SecurityOverviewResponse)
+async def get_super_admin_security_overview(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.security.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> SecurityOverviewResponse:
+    return await SuperAdminGovernanceService(db).get_security_overview()
+
+
+@router.post(
+    "/super-admin/security/incidents",
+    response_model=SecurityIncidentItem,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_super_admin_security_incident(
+    payload: SecurityIncidentCreateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.security.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> SecurityIncidentItem:
+    return await SuperAdminGovernanceService(db).create_security_incident(staff, payload)
+
+
+@router.patch(
+    "/super-admin/security/incidents/{incident_id}",
+    response_model=SecurityIncidentItem,
+)
+async def update_super_admin_security_incident(
+    incident_id: UUID,
+    payload: SecurityIncidentUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.security.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> SecurityIncidentItem:
+    return await SuperAdminGovernanceService(db).update_security_incident(
+        staff, incident_id, payload
+    )
+
+
+@router.get("/super-admin/maintenance", response_model=list[MaintenanceWindowItem])
+async def list_super_admin_maintenance(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.maintenance.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> list[MaintenanceWindowItem]:
+    return await SuperAdminGovernanceService(db).list_maintenance_windows()
+
+
+@router.post(
+    "/super-admin/maintenance",
+    response_model=MaintenanceWindowItem,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_super_admin_maintenance(
+    payload: MaintenanceWindowCreateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.maintenance.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> MaintenanceWindowItem:
+    return await SuperAdminGovernanceService(db).create_maintenance_window(staff, payload)
+
+
+@router.patch(
+    "/super-admin/maintenance/{window_id}",
+    response_model=MaintenanceWindowItem,
+)
+async def update_super_admin_maintenance(
+    window_id: UUID,
+    payload: MaintenanceWindowUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.maintenance.manage")),
+    db: AsyncSession = Depends(get_db),
+) -> MaintenanceWindowItem:
+    return await SuperAdminGovernanceService(db).update_maintenance_window(
+        staff, window_id, payload
+    )
+
+
+@router.get("/super-admin/alerts", response_model=list[PlatformAlertItem])
+async def list_super_admin_alerts(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.system_health.read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[PlatformAlertItem]:
+    return await SuperAdminGovernanceService(db).list_platform_alerts()
+
+
+@router.patch("/super-admin/alerts/{alert_id}", response_model=PlatformAlertItem)
+async def update_super_admin_alert(
+    alert_id: UUID,
+    payload: PlatformAlertUpdateRequest,
+    staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.system_health.read")),
+    db: AsyncSession = Depends(get_db),
+) -> PlatformAlertItem:
+    return await SuperAdminGovernanceService(db).update_platform_alert(staff, alert_id, payload)
+
+
+@router.get("/super-admin/backups", response_model=BackupOversightResponse)
+async def get_super_admin_backups(
+    _staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.backups.read")),
+    db: AsyncSession = Depends(get_db),
+) -> BackupOversightResponse:
+    return await SuperAdminGovernanceService(db).get_backup_oversight()
+
+
+@router.get("/super-admin/audit", response_model=list[GlobalAuditItem])
+async def list_super_admin_audit(
+    limit: int = Query(default=100, ge=1, le=500),
+    _staff: StaffPrincipal = Depends(require_staff_permissions("super_admin.audit.read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[GlobalAuditItem]:
+    return await SuperAdminGovernanceService(db).list_global_audit_history(limit=limit)

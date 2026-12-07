@@ -25,6 +25,7 @@ from app.modules.dashboard.status_mappings import (
     get_customer_status_display,
 )
 from app.modules.motor.decisions.models import InsurerDecisionRecord, MotorClaimDecisionRecord
+from app.modules.payments.finance_models import FinanceSettlementInstruction
 
 
 class CustomerTrackingEventResponse(BaseModel):
@@ -207,14 +208,46 @@ class CustomerClaimTrackingService:
         settlement_summary: dict[str, Any] | None = None
         if settlement is not None:
             settlement_summary = {
+                "settlement_reference": settlement.settlement_reference,
                 "settlement_status": settlement.settlement_status,
-                "settled_amount_paise": settlement.net_payable_paise,
+                "settled_amount_paise": settlement.net_payable_paise if settlement.settlement_status in {"settled", "partially_settled"} else 0,
                 "currency": settlement.currency,
                 "settled_at": settlement.paid_at.isoformat() if settlement.paid_at else None,
             }
             if settlement.settlement_status == "settled":
                 latest_status = "settled"
-        elif latest_status in ("settled", "settlement_in_progress", "partially_settled"):
+        else:
+            fin_inst = await self.db.scalar(
+                select(FinanceSettlementInstruction)
+                .where(FinanceSettlementInstruction.claim_id == claim.id)
+                .order_by(FinanceSettlementInstruction.created_at.desc())
+            )
+            if fin_inst is not None and fin_inst.settlement_status in {
+                "PAYMENT_INITIATED",
+                "PROCESSING",
+                "FAILED",
+                "RETURNED",
+                "REVERSED",
+                "PARTIALLY_SETTLED",
+                "SETTLED",
+            }:
+                cust_status_map = {
+                    "PAYMENT_INITIATED": "settlement_processing",
+                    "PROCESSING": "settlement_processing",
+                    "FAILED": "payment_failed",
+                    "RETURNED": "payment_failed",
+                    "REVERSED": "payment_failed",
+                    "PARTIALLY_SETTLED": "partially_settled",
+                    "SETTLED": "settled",
+                }
+                settlement_summary = {
+                    "settlement_reference": fin_inst.settlement_reference,
+                    "settlement_status": cust_status_map.get(fin_inst.settlement_status, "settlement_pending"),
+                    "settled_amount_paise": fin_inst.paid_amount_paise if fin_inst.settlement_status in {"SETTLED", "PARTIALLY_SETTLED"} else 0,
+                    "currency": fin_inst.currency,
+                    "settled_at": fin_inst.settled_at.isoformat() if fin_inst.settled_at else None,
+                }
+        if settlement is None and latest_status in ("settled", "settlement_in_progress", "partially_settled"):
             latest_status = "approved" if verified_dec and verified_dec.decision_status == "APPROVED_BY_REVIEWER" else "under_review"
 
         open_info_req = await self.db.scalar(

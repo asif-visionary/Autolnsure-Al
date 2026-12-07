@@ -38,12 +38,14 @@ from app.modules.identity.router import router as identity_router
 from app.modules.intelligence.router import router as intelligence_router
 from app.modules.life.router import router as life_router
 from app.modules.location.router import router as location_router
+from app.modules.location.service import close_shared_location_http_client
 from app.modules.motor.assessments.router import router as motor_assessments_router
 from app.modules.motor.decisions.router import router as motor_decisions_router
 from app.modules.motor.ml.router import router as motor_ml_router
-from app.modules.location.service import close_shared_location_http_client
+from app.modules.payments.finance_router import router as finance_router
 from app.modules.payments.router import router as payments_router
 from app.modules.phase9.router import router as phase9_router
+from app.modules.phase9.system_router import router as system_notifications_router
 from app.modules.policies.router import router as policies_router
 from app.modules.policy_links.router import router as policy_links_router
 from app.modules.services.router import router as services_router
@@ -149,10 +151,12 @@ def create_app() -> FastAPI:
     app.include_router(documents_router, prefix="/api/v1")
     app.include_router(intelligence_router, prefix="/api/v1")
     app.include_router(payments_router, prefix="/api/v1")
+    app.include_router(finance_router, prefix="/api/v1")
     app.include_router(policy_links_router, prefix="/api/v1")
     app.include_router(services_router, prefix="/api/v1")
     app.include_router(assistant_router, prefix="/api/v1")
     app.include_router(phase9_router, prefix="/api/v1")
+    app.include_router(system_notifications_router, prefix="/api/v1")
     app.include_router(location_router, prefix="/api/v1")
     app.include_router(staff_router, prefix="/api/v1")
     app.include_router(admin_router, prefix="/api/v1")

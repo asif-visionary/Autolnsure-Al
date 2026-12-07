@@ -194,7 +194,7 @@ async def life_assistant_chat(
     db: AsyncSession = Depends(get_db),
 ) -> LifeAssistantChatResponse:
     client_ip = request.client.host if request.client else "unknown"
-    rate_limiter.check(f"life_kb_chat:{hash_ip(client_ip)}", max_requests=30, window_seconds=60)
+    rate_limiter.check_and_consume(f"life_kb_chat:{hash_ip(client_ip)}", limit=30, window_seconds=60)
     return LifeInsuranceService(db).chat_life_assistant(payload.message, payload.language)
 
 

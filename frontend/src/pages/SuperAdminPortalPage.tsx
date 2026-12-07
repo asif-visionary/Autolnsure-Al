@@ -3,7 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminRolesMatrixWorkspace } from "@/components/admin/AdminWorkspaces";
-import { StaffAdminSection } from "@/components/staff/StaffSecondaryWorkspaces";
+import {
+  SuperAdminGlobalAuditWorkspace,
+  SuperAdminSecurityWorkspace,
+  SuperAdminSystemHealthWorkspace,
+} from "@/components/super-admin/SuperAdminPlatformGovernance";
 import {
   SuperAdminAdminsWorkspace,
   SuperAdminApprovalsWorkspace,
@@ -57,8 +61,9 @@ export function SuperAdminPortalPage({ defaultSection = "dashboard" }: { default
 
     switch (activeSection) {
       case "admins":
-      case "security":
         return <SuperAdminAdminsWorkspace />;
+      case "security":
+        return <SuperAdminSecurityWorkspace />;
       case "permissions":
         return <AdminRolesMatrixWorkspace />;
       case "approvals":
@@ -66,8 +71,9 @@ export function SuperAdminPortalPage({ defaultSection = "dashboard" }: { default
       case "configuration":
         return <SuperAdminConfigWorkspace />;
       case "audit":
-        return <StaffAdminSection />;
+        return <SuperAdminGlobalAuditWorkspace />;
       case "system-health":
+        return <SuperAdminSystemHealthWorkspace />;
       case "dashboard":
       default:
         return <SuperAdminDashboardWorkspace />;

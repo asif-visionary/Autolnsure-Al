@@ -1052,3 +1052,97 @@ export function StaffClaimDetailPage() {
     </div>
   );
 }
+
+/* -------------------------------------------------------------------------- */
+/* 6. Staff Assigned Operational Exceptions Panel                             */
+/* -------------------------------------------------------------------------- */
+export function StaffAssignedExceptionsPanel() {
+  const [resTextById, setResTextById] = useState<Record<string, string>>({});
+  const myExcQuery = useQuery({
+    queryKey: ["staff-my-exceptions"],
+    queryFn: () =>
+      apiRequest<{
+        items: {
+          id: string;
+          exception_reference: string;
+          claim_reference: string | null;
+          title: string;
+          severity: string;
+          exception_status: string;
+        }[];
+      }>("/staff/exceptions/my"),
+  });
+
+  const handleAck = async (id: string) => {
+    await apiRequest(`/staff/exceptions/${id}/acknowledge`, { method: "POST" });
+    void myExcQuery.refetch();
+  };
+
+  const handleResolve = async (id: string) => {
+    const text = (resTextById[id] ?? "").trim();
+    if (text.length < 5) return;
+    await apiRequest(`/staff/exceptions/${id}/resolve`, {
+      method: "POST",
+      body: JSON.stringify({ resolution_summary: text }),
+    });
+    void myExcQuery.refetch();
+  };
+
+  const items = myExcQuery.data?.items ?? [];
+  if (myExcQuery.isLoading || myExcQuery.isError || items.length === 0) {
+    return null;
+  }
+
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <CardTitle className="text-base">Assigned Operational Exceptions ({items.length})</CardTitle>
+        <CardDescription>
+          Exceptions assigned to your account. Resolving an operational exception does not alter claim decisions.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {items.map((ex) => (
+          <div key={ex.id} className="space-y-2 rounded-md border p-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-xs font-semibold">
+                {ex.exception_reference} · {ex.title}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="outline">{ex.severity}</Badge>
+                <Badge variant="secondary">{ex.exception_status}</Badge>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {ex.exception_status === "ASSIGNED" && (
+                <Button size="sm" variant="outline" onClick={() => void handleAck(ex.id)}>
+                  Acknowledge
+                </Button>
+              )}
+              {ex.exception_status !== "RESOLVED" && ex.exception_status !== "CLOSED" && (
+                <>
+                  <input
+                    type="text"
+                    placeholder="Resolution summary (min 5 chars)..."
+                    className="h-8 flex-1 rounded-md border bg-background px-2 text-xs"
+                    value={resTextById[ex.id] ?? ""}
+                    onChange={(e) =>
+                      setResTextById((prev) => ({ ...prev, [ex.id]: e.target.value }))
+                    }
+                  />
+                  <Button
+                    size="sm"
+                    disabled={(resTextById[ex.id] ?? "").trim().length < 5}
+                    onClick={() => void handleResolve(ex.id)}
+                  >
+                    Submit Resolution
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}

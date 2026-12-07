@@ -173,7 +173,7 @@ async def health_assistant_chat(
     db: AsyncSession = Depends(get_db),
 ) -> HealthAssistantChatResponse:
     client_ip = request.client.host if request.client else "unknown"
-    rate_limiter.check(f"health_kb_chat:{hash_ip(client_ip)}", max_requests=30, window_seconds=60)
+    rate_limiter.check_and_consume(f"health_kb_chat:{hash_ip(client_ip)}", limit=30, window_seconds=60)
     return HealthInsuranceService(db).chat_health_assistant(payload.message, payload.language)
 
 

@@ -15,10 +15,12 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    app_env: Literal["local", "test", "staging", "production"] = "local"
+    app_env: Literal["local", "development", "test", "staging", "production"] = "local"
     app_name: str = "AutoInsure AI API"
     log_level: str = "INFO"
     allowed_origins: str = "http://localhost:5173"
+    enable_demo_accounts: bool = False
+    supabase_project_ref: str = ""
 
     database_url: str = ""
     sync_database_url: str = ""
@@ -211,7 +213,20 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     settings = Settings()
+    if settings.app_env != "production" and settings.payment_gateway_mode == "razorpay_live":
+        raise RuntimeError("razorpay_live payment mode is strictly prohibited outside production.")
+    if settings.app_env in {"staging", "production"}:
+        if settings.enable_demo_accounts:
+            raise RuntimeError(f"enable_demo_accounts cannot be true in {settings.app_env}.")
+        if settings.test_jwt_public_key_pem:
+            raise RuntimeError(f"test_jwt_public_key_pem cannot be configured in {settings.app_env}.")
     if settings.app_env == "production":
+        if "localhost" in settings.allowed_origins or "127.0.0.1" in settings.allowed_origins:
+            raise RuntimeError("Localhost origins are prohibited in production.")
+        if "localhost" in settings.supabase_url or "127.0.0.1" in settings.supabase_url or settings.supabase_url == "https://example.supabase.co":
+            raise RuntimeError("Production supabase_url must be a valid hosted Supabase URL.")
+        if not settings.supabase_service_role_key:
+            raise RuntimeError("Production supabase_service_role_key must be configured.")
         if "change-in-production" in settings.policy_ref_hmac_key or not settings.policy_ref_encryption_key:
             raise RuntimeError("Production security keys must be explicitly configured.")
         if settings.policy_verification_provider == "sandbox_fixture":

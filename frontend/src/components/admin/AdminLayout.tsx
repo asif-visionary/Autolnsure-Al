@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { NotificationBellPopover } from "@/components/notifications/NotificationBellPopover";
 import {
   Activity,
+  AlertTriangle,
   BarChart3,
   Bell,
   Bot,
@@ -50,6 +52,7 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
   { key: "overview", to: "/admin/overview", label: "Overview", icon: LayoutDashboard },
   { key: "customers", to: "/admin/customers", label: "Customers", icon: Users, permission: "admin.customers.manage" },
   { key: "staff", to: "/admin/staff", label: "Staff Management", icon: ShieldCheck, permission: "admin.staff.manage" },
+  { key: "workload", to: "/admin/workload", label: "Workload Management", icon: Activity, permission: "tasks.assign.team" },
   { key: "roles", to: "/admin/roles", label: "Roles and Permissions", icon: Lock, permission: "admin.roles.manage" },
   { key: "departments", to: "/admin/departments", label: "Departments", icon: Building2, permission: "admin.departments.manage" },
   { key: "products", to: "/admin/products", label: "Insurance Products", icon: ShieldPlus, permission: "admin.products.manage" },
@@ -57,10 +60,12 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
   { key: "applications", to: "/admin/applications", label: "Applications", icon: ClipboardCheck, permission: "applications.read" },
   { key: "claims", to: "/admin/claims", label: "Claims Overview", icon: ClipboardList, permission: "claims.read" },
   { key: "assignments", to: "/admin/assignments", label: "Assignments", icon: ClipboardCheck, permission: "tasks.assign.team" },
+  { key: "exceptions", to: "/admin/exceptions", label: "Exceptions", icon: AlertTriangle, permission: "exceptions.read" },
   { key: "ai", to: "/admin/ai", label: "AI Agents", icon: Bot, permission: "admin.ai.manage" },
   { key: "documents", to: "/admin/documents", label: "Document Management", icon: FileCheck2, permission: "documents.read" },
   { key: "finance", to: "/admin/finance", label: "Payments & Transactions", icon: CreditCard, permission: "finance.read" },
   { key: "analytics", to: "/admin/analytics", label: "Reports and Analytics", icon: BarChart3, permission: "reports.read" },
+  { key: "performance", to: "/admin/performance", label: "SLA & Performance", icon: Activity, permission: "performance.read" },
   { key: "notifications", to: "/admin/notifications", label: "Notifications", icon: Bell },
   { key: "audit", to: "/admin/audit", label: "Audit Logs", icon: Scale, permission: "admin.audit.read" },
   { key: "settings", to: "/admin/settings", label: "Settings", icon: Settings, permission: "admin.settings.manage" },
@@ -269,6 +274,8 @@ export function AdminLayout({
                   />
                 </div>
               )}
+
+              <NotificationBellPopover />
 
               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setHelpOpen((p) => !p)} aria-label="Help">
                 <HelpCircle className="h-4 w-4" />
